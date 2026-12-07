@@ -5,7 +5,8 @@ service cloud.firestore {
     // Para liberar alguém, adicione o e-mail na lista e publique as regras.
     function familia() {
       return request.auth != null && request.auth.token.email in [
-        'COLOQUE-SEU-EMAIL-AQUI@gmail.com'
+        'jpedrobilek@gmail.com'
+        // Para a família: adicione mais e-mails aqui, separados por vírgula
       ];
     }
     match /fazendas/{fazenda}/{colecao}/{id} {
