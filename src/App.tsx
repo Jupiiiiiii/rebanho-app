@@ -11,7 +11,7 @@ function SeloSync() {
   let cls = 'ok'
   let txt = 'Sincronizado'
   if (st.modo === 'local') { cls = 'local'; txt = 'Só neste aparelho' }
-  else if (!st.online) { cls = 'off'; txt = st.pendentes ? 'Offline · alterações guardadas' : 'Offline' }
+  else if (!st.online || st.semServidor) { cls = 'off'; txt = st.pendentes ? 'Sem conexão · alterações guardadas' : 'Sem conexão' }
   else if (st.pendentes) { cls = 'pend'; txt = 'Enviando…' }
   return <NavLink to="/config" className={`selo-sync ${cls}`} title="Situação da sincronização">{txt}</NavLink>
 }

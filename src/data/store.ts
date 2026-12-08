@@ -19,6 +19,7 @@ export interface StatusSync {
   carregado: boolean
   usuario: string | null // e-mail de quem está logado (modo nuvem)
   precisaLogin: boolean
+  semServidor?: boolean // ainda não confirmou contato com a nuvem (sinal fraco ou offline)
   erro?: string
 }
 

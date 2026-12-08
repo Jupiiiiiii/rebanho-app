@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useColecao } from '../data/store'
+import { useColecao, useStatus } from '../data/store'
 import { criarCadastrosIniciais } from '../data/sementes'
 import { diasAte, fmtData, porId, rotuloAnimal } from '../util'
 import { sugerirCategoria } from './Animais'
@@ -55,6 +55,7 @@ export function Inicio() {
   const especies = useColecao('especies')
   const pesagens = useColecao('pesagens')
   const agenda = useAgenda()
+  const st = useStatus()
   const ativos = animais.filter((a) => a.status === 'Ativo')
   const cab = (l: typeof animais) => l.reduce((s, a) => s + (a.tipo === 'Lote' ? a.quantidade ?? 0 : 1), 0)
   const mCat = porId(categorias)
@@ -72,7 +73,7 @@ export function Inicio() {
     <section>
       <h1>Fazenda São Pedro</h1>
 
-      {especies.length === 0 && (
+      {especies.length === 0 && !(st.modo === 'nuvem' && st.semServidor) && (
         <div className="alerta">
           <strong>Primeiro acesso?</strong> Crie os cadastros básicos (espécies, raças, categorias, vacinas comuns e a propriedade) com um clique. Dá para editar tudo depois.
           <div><button onClick={criarCadastrosIniciais}>Criar cadastros iniciais</button></div>

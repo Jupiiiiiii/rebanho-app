@@ -87,7 +87,7 @@ export function Config() {
           <>
             <p>☁️ Conectado como <strong>{st.usuario}</strong></p>
             <p>
-              {!st.online ? '📴 Sem internet. Tudo que você registrar fica guardado e será enviado quando a conexão voltar.'
+              {!st.online || st.semServidor ? '📴 Sem internet. Tudo que você registrar fica guardado e será enviado quando a conexão voltar.'
                 : st.pendentes ? '⏳ Enviando alterações para a nuvem…'
                 : '✅ Tudo sincronizado com a nuvem.'}
             </p>
