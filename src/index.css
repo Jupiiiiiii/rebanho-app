@@ -188,3 +188,21 @@ table.mini th, table.mini td { padding: 0.3rem 0.5rem; word-break: break-word; }
 .check { display: flex; align-items: center; gap: 0.4rem; }
 .check input { width: 20px; min-height: 0; }
 .ajuda summary { cursor: pointer; font-weight: 600; }
+
+.lista-alertas { list-style: none; padding: 0; margin: 0 0 1rem; }
+.lista-alertas li { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; padding: 0.55rem 0.8rem; margin-bottom: 0.35rem; border-radius: 10px; background: var(--cartao); border: 1px solid var(--borda); border-left: 5px solid var(--borda); }
+.lista-alertas li.urgente { border-left-color: var(--perigo); }
+.lista-alertas li.atencao { border-left-color: #d9a520; }
+.lista-alertas li.info { border-left-color: var(--verde); }
+.lista-diag { list-style: none; padding: 0; margin: 0; }
+.lista-diag li { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.6rem 0.8rem; margin-bottom: 0.35rem; background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; }
+.lista-diag li > div:first-child { display: flex; flex-direction: column; }
+.diag-botoes { display: flex; gap: 0.4rem; align-items: center; }
+.diag-botoes input { width: 6.5rem; min-height: 34px; padding: 0.3rem 0.5rem; }
+.acoes-rapidas.quebra { flex-wrap: wrap; }
+.acoes-rapidas.quebra .botao { flex: 1 1 140px; }
+button.indicador { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; padding: 0.9rem 1rem; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; }
+.selo.pend { background: #fff0c9; color: #7a5a00; }
+.selo.neutro { background: #eceee8; color: #4a5248; }
+.linha-tempo { list-style: none; padding: 0; margin: 0.8rem 0 0; border-left: 2px solid var(--borda); }
+.linha-tempo li { padding: 0.3rem 0 0.3rem 0.8rem; }

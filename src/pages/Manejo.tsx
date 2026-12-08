@@ -14,6 +14,8 @@ export function MenuManejo() {
         <Link to="/manejo/vacinacao" className="cartao-link"><span className="icone">💉</span>Vacinação (individual ou em lote)</Link>
         <Link to="/animais" className="cartao-link"><span className="icone">🐄</span>Animais</Link>
         <Link to="/agenda" className="cartao-link"><span className="icone">📅</span>Próximas vacinas</Link>
+        <Link to="/reproducao" className="cartao-link"><span className="icone">🍼</span>Reprodução</Link>
+        <Link to="/cadastros" className="cartao-link"><span className="icone">📋</span>Cadastros</Link>
       </div>
     </section>
   )

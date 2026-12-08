@@ -6,7 +6,7 @@ import { COLECOES, type NomeColecao } from './types'
 class BancoLocal extends Dexie {
   constructor() {
     super('rebanho-local')
-    this.version(2).stores(Object.fromEntries(COLECOES.map((c) => [c, 'id'])))
+    this.version(3).stores(Object.fromEntries(COLECOES.map((c) => [c, 'id'])))
   }
   tabela(col: NomeColecao): Table<Record<string, unknown>, string> {
     return this.table(col)

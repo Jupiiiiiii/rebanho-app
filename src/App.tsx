@@ -4,6 +4,7 @@ import { DetalheAnimal, FormAnimal, ListaAnimais } from './pages/Animais'
 import { ListaCadastro, MenuCadastros } from './pages/Cadastros'
 import { Config, TelaLogin } from './pages/Config'
 import { Depuracao } from './pages/Depuracao'
+import { RegistrarCobertura, RegistrarDesmame, RegistrarDiagnostico, RegistrarParto, Reproducao } from './pages/Reproducao'
 import { Agenda, Inicio } from './pages/Inicio'
 import { MenuManejo, PesagemRapida, Vacinacao } from './pages/Manejo'
 
@@ -21,7 +22,7 @@ const MENU = [
   { to: '/', icone: '🏠', rotulo: 'Início' },
   { to: '/animais', icone: '🐄', rotulo: 'Animais' },
   { to: '/manejo', icone: '💉', rotulo: 'Manejo' },
-  { to: '/cadastros', icone: '📋', rotulo: 'Cadastros' },
+  { to: '/reproducao', icone: '🍼', rotulo: 'Reprodução' },
   { to: '/config', icone: '⚙️', rotulo: 'Ajustes' },
 ]
 
@@ -54,6 +55,11 @@ export default function App() {
             <Route path="/cadastros/:col" element={<ListaCadastro />} />
             <Route path="/config" element={<Config />} />
             <Route path="/depuracao" element={<Depuracao />} />
+            <Route path="/reproducao" element={<Reproducao />} />
+            <Route path="/reproducao/cobertura" element={<RegistrarCobertura />} />
+            <Route path="/reproducao/diagnostico" element={<RegistrarDiagnostico />} />
+            <Route path="/reproducao/parto" element={<RegistrarParto />} />
+            <Route path="/reproducao/desmame" element={<RegistrarDesmame />} />
             <Route path="*" element={<p>Página não encontrada.</p>} />
           </Routes>
         )}

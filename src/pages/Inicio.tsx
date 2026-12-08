@@ -3,6 +3,8 @@ import { useColecao, useStatus } from '../data/store'
 import { criarCadastrosIniciais } from '../data/sementes'
 import { diasAte, fmtData, porId, rotuloAnimal } from '../util'
 import { sugerirCategoria } from './Animais'
+import { alertasRepro } from '../data/repro'
+import { ListaAlertas } from './Reproducao'
 
 function useAgenda() {
   const aplicacoes = useColecao('aplicacoes')
@@ -56,6 +58,8 @@ export function Inicio() {
   const pesagens = useColecao('pesagens')
   const agenda = useAgenda()
   const st = useStatus()
+  const eventos = useColecao('eventos')
+  const alertas = alertasRepro(animais, eventos)
   const ativos = animais.filter((a) => a.status === 'Ativo')
   const cab = (l: typeof animais) => l.reduce((s, a) => s + (a.tipo === 'Lote' ? a.quantidade ?? 0 : 1), 0)
   const mCat = porId(categorias)
@@ -92,6 +96,13 @@ export function Inicio() {
         <Link to="/manejo/vacinacao" className="botao grande">💉 Vacinar</Link>
         <Link to="/animais/novo" className="botao grande sec">➕ Animal</Link>
       </div>
+
+      {alertas.length > 0 && (
+        <>
+          <h2>⚠️ Reprodução: {alertas.length} {alertas.length === 1 ? 'alerta' : 'alertas'}</h2>
+          <ListaAlertas alertas={alertas} limite={5} />
+        </>
+      )}
 
       {paraAtualizar.length > 0 && (
         <div className="alerta">

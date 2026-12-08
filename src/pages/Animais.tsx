@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Formulario, opcoesDe, opcoesFixas, type Campo } from '../components/Formulario'
 import { excluir, salvar, useColecao } from '../data/store'
 import type { Animal, Categoria } from '../data/types'
+import { ReproAnimal } from './Reproducao'
 import { fmtData, fmtIdade, fmtNum, gmd, idadeMeses, normalizar, porId, rotuloAnimal } from '../util'
 
 /** Categoria que o animal deveria ter pela idade e sexo (ou undefined). */
@@ -247,6 +248,8 @@ export function DetalheAnimal() {
           {a.obs && (<><dt>Obs.</dt><dd>{a.obs}</dd></>)}
         </dl>
       </div>
+
+      <ReproAnimal a={a} />
 
       <div className="titulo-linha">
         <h2>⚖️ Pesagens</h2>

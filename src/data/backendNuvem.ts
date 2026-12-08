@@ -69,7 +69,7 @@ class Espelho extends Dexie {
   fila!: Table<ItemFila, number>
   constructor(nome: string) {
     super(nome)
-    this.version(2).stores({
+    this.version(3).stores({
       ...Object.fromEntries(COLECOES.map((c) => [c, 'id'])),
       fila: '++seq, col',
     })

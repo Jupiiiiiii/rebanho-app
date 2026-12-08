@@ -101,6 +101,11 @@ export function Config() {
         {st.erro && <p className="erro">Último erro: {st.erro}</p>}
       </div>
       <div className="cartao">
+        <h2>Cadastros</h2>
+        <p>Propriedades, campos, raças, categorias e vacinas.</p>
+        <Link to="/cadastros" className="botao sec">📋 Abrir cadastros</Link>
+      </div>
+      <div className="cartao">
         <h2>Backup</h2>
         <p>Baixe uma cópia de todos os dados em um arquivo, ou restaure a partir de um backup.</p>
         <div className="acoes" style={{ justifyContent: 'flex-start' }}>

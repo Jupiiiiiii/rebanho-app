@@ -63,6 +63,7 @@ export interface Animal extends Base {
   propriedadeId?: string
   campoId?: string
   mae?: string
+  maeId?: string // vínculo com a ficha da mãe (preenchido no registro de parto)
   pai?: string
   status: StatusAnimal
   obs?: string
@@ -83,6 +84,22 @@ export interface Pesagem extends Base {
   animalId: string
   data: string
   pesoKg: number
+  obs?: string
+}
+
+export type TipoEventoRepro = 'Cobertura' | 'IATF' | 'Diagnóstico' | 'Parto' | 'Aborto' | 'Desmame'
+
+/** Eventos reprodutivos de uma fêmea (e o desmame do bezerro). */
+export interface EventoRepro extends Base {
+  tipo: TipoEventoRepro
+  femeaId: string
+  data: string
+  touro?: string // Cobertura: touro; IATF: touro do sêmen
+  resultado?: 'Prenha' | 'Vazia' // Diagnóstico
+  diasGestacao?: number // Diagnóstico (opcional, pelo veterinário)
+  bezerroId?: string // Parto / Desmame
+  pesoKg?: number // Parto: peso ao nascer; Desmame: peso à desmama
+  natimorto?: boolean
   obs?: string
 }
 
@@ -122,11 +139,12 @@ export interface Colecoes {
   animais: Animal
   aplicacoes: Aplicacao
   pesagens: Pesagem
+  eventos: EventoRepro
   log: Log
 }
 
 export type NomeColecao = keyof Colecoes
 export const COLECOES: NomeColecao[] = [
   'propriedades', 'campos', 'especies', 'racas', 'categorias',
-  'vacinas', 'animais', 'aplicacoes', 'pesagens', 'log',
+  'vacinas', 'animais', 'aplicacoes', 'pesagens', 'eventos', 'log',
 ]

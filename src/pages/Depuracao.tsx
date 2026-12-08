@@ -7,7 +7,7 @@ import { porId, rotuloAnimal } from '../util'
 
 const NOMES: Record<string, string> = {
   propriedades: 'Propriedade', campos: 'Campo', especies: 'Espécie', racas: 'Raça', categorias: 'Categoria',
-  vacinas: 'Vacina', animais: 'Animal', aplicacoes: 'Vacinação', pesagens: 'Pesagem',
+  vacinas: 'Vacina', animais: 'Animal', aplicacoes: 'Vacinação', pesagens: 'Pesagem', eventos: 'Evento reprodutivo',
 }
 const OP: Record<string, string> = { criar: '🆕 criou', editar: '✏️ editou', excluir: '🗑️ excluiu', put: '✏️ salvar', del: '🗑️ excluir' }
 
