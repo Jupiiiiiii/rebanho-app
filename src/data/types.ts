@@ -17,7 +17,9 @@ export interface Propriedade extends Base {
 export interface Campo extends Base {
   nome: string
   propriedadeId?: string
-  tipo?: 'Pasto' | 'Criadouro' | 'Curral' | 'Piquete' | 'Outro'
+  // Hierarquia: Propriedade > Criadouro > Piquete > Outro (curral, mangueiro…)
+  tipo?: 'Criadouro' | 'Piquete' | 'Outro' | 'Pasto' | 'Curral' // Pasto/Curral: nomes antigos
+  paiId?: string // Piquete: criadouro; Outro: piquete (ou criadouro)
   areaHa?: number
   obs?: string
 }

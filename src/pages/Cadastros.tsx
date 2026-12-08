@@ -4,12 +4,14 @@ import { Formulario, opcoesDe, opcoesFixas, type Campo } from '../components/For
 import { excluir, salvar, useColecao } from '../data/store'
 import type { NomeColecao } from '../data/types'
 import { porId } from '../util'
+import { arvore, caminho, nivel, NIVEIS, paiEsperado } from '../data/locais'
+import type { Campo as Local } from '../data/types'
 
 type ColCadastro = 'propriedades' | 'campos' | 'especies' | 'racas' | 'categorias' | 'vacinas'
 
 const TITULOS: Record<ColCadastro, { titulo: string; singular: string; icone: string }> = {
   propriedades: { titulo: 'Propriedades', singular: 'propriedade', icone: '🏡' },
-  campos: { titulo: 'Campos e Criadouros', singular: 'campo', icone: '🌾' },
+  campos: { titulo: 'Locais: criadouros, piquetes e outros', singular: 'local', icone: '🌾' },
   especies: { titulo: 'Espécies', singular: 'espécie', icone: '🐾' },
   racas: { titulo: 'Raças', singular: 'raça', icone: '🧬' },
   categorias: { titulo: 'Categorias', singular: 'categoria', icone: '🏷️' },
@@ -32,8 +34,14 @@ export function MenuCadastros() {
   )
 }
 
-function useCamposDe(col: ColCadastro): { campos: Campo[]; colunas: { rotulo: string; valor: (i: Record<string, unknown>) => string }[] } {
+function useCamposDe(col: ColCadastro): {
+  campos: Campo[]
+  colunas: { rotulo: string; valor: (i: Record<string, unknown>) => string }[]
+  ordenar?: (itens: Record<string, unknown>[]) => { item: Record<string, unknown>; recuo: number }[]
+} {
   const propriedades = useColecao('propriedades')
+  const locais = useColecao('campos')
+  const mapaLocais = porId(locais)
   const especies = useColecao('especies')
   const mapaProp = porId(propriedades)
   const mapaEsp = porId(especies)
@@ -58,15 +66,31 @@ function useCamposDe(col: ColCadastro): { campos: Campo[]; colunas: { rotulo: st
       return {
         campos: [
           { nome: 'nome', rotulo: 'Nome', obrigatorio: true },
-          { nome: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: opcoesFixas('Pasto', 'Criadouro', 'Curral', 'Piquete', 'Outro') },
-          { nome: 'propriedadeId', rotulo: 'Propriedade', tipo: 'select', opcoes: opcoesDe(propriedades) },
+          { nome: 'tipo', rotulo: 'Nível', tipo: 'select', obrigatorio: true, opcoes: opcoesFixas(...NIVEIS),
+            dica: 'Propriedade › Criadouro › Piquete › Outro (curral, mangueiro…)' },
+          { nome: 'propriedadeId', rotulo: 'Propriedade', tipo: 'select', opcoes: opcoesDe(propriedades),
+            mostrarSe: (v) => v.tipo === 'Criadouro' || !v.tipo },
+          { nome: 'paiId', rotulo: 'Fica dentro de', tipo: 'select',
+            mostrarSe: (v) => !!v.tipo && v.tipo !== 'Criadouro',
+            opcoes: (v) => {
+              const n = (v.tipo as Local['tipo']) ?? 'Outro'
+              const esperado = paiEsperado(nivel({ tipo: n } as Local))
+              return arvore(locais)
+                .filter((x) => x.campo.id !== v.id && (nivel(x.campo) === esperado || (n === 'Outro' && nivel(x.campo) === 'Criadouro')))
+                .map((x) => ({ valor: x.campo.id, rotulo: x.caminho }))
+            } },
           { nome: 'areaHa', rotulo: 'Área (ha)', tipo: 'numero' },
           { nome: 'obs', rotulo: 'Observações', tipo: 'area' },
         ],
         colunas: [
-          { rotulo: 'Tipo', valor: txt('tipo') },
-          { rotulo: 'Propriedade', valor: (i) => mapaProp.get(i.propriedadeId as string)?.nome ?? '—' },
+          { rotulo: 'Nível', valor: (i) => nivel(i as unknown as Local) },
+          { rotulo: 'Dentro de', valor: (i) => (i.paiId ? caminho(mapaLocais.get(i.paiId as string), mapaLocais) : mapaProp.get(i.propriedadeId as string)?.nome ?? '—') },
+          { rotulo: 'Área (ha)', valor: txt('areaHa') },
         ],
+        ordenar: (itens) => {
+          const ids = new Map(itens.map((i) => [String(i.id), i]))
+          return arvore(itens as unknown as Local[], propriedades).map((n) => ({ item: ids.get(n.campo.id)!, recuo: n.profundidade }))
+        },
       }
     case 'especies':
       return { campos: [{ nome: 'nome', rotulo: 'Nome', obrigatorio: true }], colunas: [] }
@@ -117,12 +141,14 @@ function useCamposDe(col: ColCadastro): { campos: Campo[]; colunas: { rotulo: st
 export function ListaCadastro() {
   const col = useParams().col as ColCadastro
   const itens = useColecao(col as NomeColecao) as unknown as Record<string, unknown>[]
-  const { campos, colunas } = useCamposDe(col)
+  const { campos, colunas, ordenar } = useCamposDe(col)
   const [editando, setEditando] = useState<Record<string, unknown> | null>(null)
   const info = TITULOS[col]
   if (!info) return <p>Cadastro não encontrado.</p>
 
-  const ordenados = [...itens].sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'))
+  const ordenados = ordenar
+    ? ordenar(itens)
+    : [...itens].sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR')).map((item) => ({ item, recuo: 0 }))
 
   return (
     <section>
@@ -167,9 +193,9 @@ export function ListaCadastro() {
               </tr>
             </thead>
             <tbody>
-              {ordenados.map((i) => (
+              {ordenados.map(({ item: i, recuo }) => (
                 <tr key={String(i.id)}>
-                  <td>{String(i.nome)}</td>
+                  <td style={{ paddingLeft: `${0.75 + recuo * 1.2}rem` }}>{recuo > 0 && <span className="sutil">└ </span>}{String(i.nome)}</td>
                   {colunas.map((c) => (
                     <td key={c.rotulo}>{c.valor(i)}</td>
                   ))}

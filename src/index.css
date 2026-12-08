@@ -206,3 +206,12 @@ button.indicador { all: unset; box-sizing: border-box; cursor: pointer; display:
 .selo.neutro { background: #eceee8; color: #4a5248; }
 .linha-tempo { list-style: none; padding: 0; margin: 0.8rem 0 0; border-left: 2px solid var(--borda); }
 .linha-tempo li { padding: 0.3rem 0 0.3rem 0.8rem; }
+
+.abas { display: flex; gap: 0.3rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--borda); }
+.abas button { all: unset; cursor: pointer; padding: 0.5rem 0.8rem; border-bottom: 3px solid transparent; color: var(--sutil); font-weight: 600; }
+.abas button.ativa { color: var(--verde); border-bottom-color: var(--verde); }
+.grupo-local h2 { font-size: 1.05rem; }
+tr.apagado td { color: var(--sutil); }
+.historico { border-left: 4px solid var(--verde); }
+.historico .titulo-linha { margin-bottom: 0.2rem; }
+.historico p { margin: 0.2rem 0; }

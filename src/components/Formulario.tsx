@@ -9,7 +9,7 @@ export interface Campo {
   nome: string
   rotulo: string
   tipo?: 'texto' | 'numero' | 'data' | 'select' | 'area'
-  opcoes?: Opcao[]
+  opcoes?: Opcao[] | ((valores: Record<string, unknown>) => Opcao[])
   obrigatorio?: boolean
   dica?: string
   largura?: 'meia' | 'inteira'
@@ -57,7 +57,7 @@ export function Formulario({ campos, inicial, aoSalvar, aoCancelar, textoSalvar 
               controle = (
                 <select id={id} value={String(v)} required={c.obrigatorio} onChange={(e) => mudar(c.nome, e.target.value)}>
                   <option value="">—</option>
-                  {c.opcoes?.map((o) => (
+                  {(typeof c.opcoes === 'function' ? c.opcoes(valores) : c.opcoes)?.map((o) => (
                     <option key={o.valor} value={o.valor}>
                       {o.rotulo}
                     </option>

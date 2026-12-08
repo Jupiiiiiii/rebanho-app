@@ -6,7 +6,7 @@ import { Config, TelaLogin } from './pages/Config'
 import { Depuracao } from './pages/Depuracao'
 import { RegistrarCobertura, RegistrarDesmame, RegistrarDiagnostico, RegistrarParto, Reproducao } from './pages/Reproducao'
 import { Agenda, Inicio } from './pages/Inicio'
-import { MenuManejo, PesagemRapida, Vacinacao } from './pages/Manejo'
+import { ConsultaBrinco, MenuManejo, PesagemRapida, Vacinacao } from './pages/Manejo'
 
 function SeloSync() {
   const st = useStatus()
@@ -50,6 +50,7 @@ export default function App() {
             <Route path="/manejo" element={<MenuManejo />} />
             <Route path="/manejo/pesagem" element={<PesagemRapida />} />
             <Route path="/manejo/vacinacao" element={<Vacinacao />} />
+            <Route path="/manejo/consulta" element={<ConsultaBrinco />} />
             <Route path="/agenda" element={<Agenda />} />
             <Route path="/cadastros" element={<MenuCadastros />} />
             <Route path="/cadastros/:col" element={<ListaCadastro />} />

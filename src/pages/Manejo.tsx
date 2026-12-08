@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { opcoesDe } from '../components/Formulario'
+import { CartaoHistorico } from '../components/Historico'
+import { comDescendentes, opcoesLocais } from '../data/locais'
 import { salvar, useColecao } from '../data/store'
 import type { Animal } from '../data/types'
 import { fmtNum, hoje, porId, rotuloAnimal, somarDias } from '../util'
@@ -10,6 +12,7 @@ export function MenuManejo() {
     <section>
       <h1>Manejo</h1>
       <div className="menu-grade">
+        <Link to="/manejo/consulta" className="cartao-link"><span className="icone">🔎</span>Consultar brinco (histórico)</Link>
         <Link to="/manejo/pesagem" className="cartao-link"><span className="icone">⚖️</span>Pesagem rápida</Link>
         <Link to="/manejo/vacinacao" className="cartao-link"><span className="icone">💉</span>Vacinação (individual ou em lote)</Link>
         <Link to="/animais" className="cartao-link"><span className="icone">🐄</span>Animais</Link>
@@ -115,6 +118,8 @@ export function PesagemRapida() {
         <div className="acoes"><button type="submit">Registrar pesagem</button></div>
       </form>
 
+      {alvo && <CartaoHistorico a={alvo} />}
+
       {feitos.length > 0 && (
         <>
           <h2>Registrados agora ({feitos.length})</h2>
@@ -158,7 +163,7 @@ export function Vacinacao() {
     () =>
       animais
         .filter((a) => a.status === 'Ativo')
-        .filter((a) => !campoId || a.campoId === campoId)
+        .filter((a) => !campoId || comDescendentes(campoId, campos).has(a.campoId ?? ''))
         .filter((a) => !busca || `${a.numero ?? ''} ${a.nome ?? ''}`.toLowerCase().includes(busca.toLowerCase()))
         .sort((x, y) => (x.numero ?? x.nome ?? '').localeCompare(y.numero ?? y.nome ?? '', 'pt-BR', { numeric: true })),
     [animais, campoId, busca],
@@ -226,7 +231,7 @@ export function Vacinacao() {
         <div className="filtros">
           <select value={campoId} onChange={(e) => setCampoId(e.target.value)} aria-label="Campo">
             <option value="">Todos os campos</option>
-            {opcoesDe(campos).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
+            {opcoesLocais(campos).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
           </select>
           <input type="search" placeholder="Filtrar por número…" value={busca} onChange={(e) => setBusca(e.target.value)} />
           <button type="button" className="sec" onClick={() =>
@@ -238,6 +243,7 @@ export function Vacinacao() {
             {todosVisiveis ? 'Desmarcar' : 'Marcar'} todos ({visiveis.length})
           </button>
         </div>
+        {busca && visiveis.length === 1 && <CartaoHistorico a={visiveis[0]} limite={5} />}
         <ul className="lista-marcar">
           {visiveis.map((a) => (
             <li key={a.id}>
@@ -254,6 +260,36 @@ export function Vacinacao() {
           <button type="submit" disabled={!vacinaId || marcados.size === 0}>Registrar vacinação</button>
         </div>
       </form>
+    </section>
+  )
+}
+
+export function ConsultaBrinco() {
+  const animais = useColecao('animais')
+  const [texto, setTexto] = useState('')
+  const t = texto.trim().toLowerCase()
+  const achados = t
+    ? animais.filter((a) => (a.numero ?? '').toLowerCase() === t || (a.nome ?? '').toLowerCase() === t)
+    : []
+  const parecidos = t && !achados.length
+    ? animais.filter((a) => (a.numero ?? '').toLowerCase().startsWith(t)).slice(0, 8)
+    : []
+  return (
+    <section>
+      <p className="migalha"><Link to="/manejo">Manejo</Link> ›</p>
+      <h1>🔎 Consultar brinco</h1>
+      <div className="cartao form">
+        <label><span>Número / brinco</span>
+          <input value={texto} onChange={(e) => setTexto(e.target.value)} autoFocus autoComplete="off" inputMode="text" />
+        </label>
+      </div>
+      {achados.map((a) => <CartaoHistorico key={a.id} a={a} limite={50} />)}
+      {parecidos.length > 0 && (
+        <p>Você quis dizer: {parecidos.map((a, i) => (
+          <span key={a.id}>{i > 0 && ', '}<button className="sec peq" onClick={() => setTexto(a.numero ?? '')}>{a.numero}</button></span>
+        ))}</p>
+      )}
+      {t && !achados.length && !parecidos.length && <p className="vazio">Nenhum animal com esse número.</p>}
     </section>
   )
 }

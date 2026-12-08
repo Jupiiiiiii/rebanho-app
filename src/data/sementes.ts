@@ -42,6 +42,7 @@ export function criarCadastrosIniciais() {
     })
   for (const v of VACINAS) salvar('vacinas', v)
   const prop = salvar('propriedades', { nome: 'Fazenda São Pedro' })
-  salvar('campos', { nome: 'Pasto 1', tipo: 'Pasto', propriedadeId: prop })
-  salvar('campos', { nome: 'Curral', tipo: 'Curral', propriedadeId: prop })
+  const cri = salvar('campos', { nome: 'Sede', tipo: 'Criadouro', propriedadeId: prop })
+  const piq = salvar('campos', { nome: 'Pasto 1', tipo: 'Piquete', paiId: cri, propriedadeId: prop })
+  salvar('campos', { nome: 'Curral', tipo: 'Outro', paiId: piq, propriedadeId: prop })
 }

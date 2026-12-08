@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { opcoesDe } from '../components/Formulario'
+import { comDescendentes, opcoesLocais } from '../data/locais'
 import {
   alertasRepro, bezerrosDe, desmamado, DESMAME_MESES, ehMatriz, GESTACAO_DIAS, situacaoMatriz, type Alerta, type Situacao,
 } from '../data/repro'
@@ -119,7 +119,7 @@ export function RegistrarCobertura() {
   const [ok, setOk] = useState('')
   const disponiveis = matrizes
     .filter((m) => m.situacao !== 'Prenha')
-    .filter((m) => !campoId || m.animal.campoId === campoId)
+    .filter((m) => !campoId || comDescendentes(campoId, campos).has(m.animal.campoId ?? ''))
   const alternar = (id: string) => setMarcadas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   return (
@@ -142,10 +142,10 @@ export function RegistrarCobertura() {
           </label>
           <label><span>Data</span><input type="date" value={data} onChange={(e) => setData(e.target.value)} required /></label>
           <label><span>{tipo === 'IATF' ? 'Touro do sêmen' : 'Touro'}</span><input value={touro} onChange={(e) => setTouro(e.target.value)} /></label>
-          <label><span>Filtrar por campo</span>
+          <label><span>Filtrar por local</span>
             <select value={campoId} onChange={(e) => setCampoId(e.target.value)}>
               <option value="">Todos</option>
-              {opcoesDe(campos).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
+              {opcoesLocais(campos).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
             </select>
           </label>
         </div>

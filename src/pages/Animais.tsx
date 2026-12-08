@@ -4,7 +4,8 @@ import { Formulario, opcoesDe, opcoesFixas, type Campo } from '../components/For
 import { excluir, salvar, useColecao } from '../data/store'
 import type { Animal, Categoria } from '../data/types'
 import { ReproAnimal } from './Reproducao'
-import { fmtData, fmtIdade, fmtNum, gmd, idadeMeses, normalizar, porId, rotuloAnimal } from '../util'
+import { fmtData, fmtIdade, fmtNum, gmd, hoje, idadeMeses, normalizar, porId, rotuloAnimal, somarDias } from '../util'
+import { arvore, caminho, comDescendentes, nivel, opcoesLocais } from '../data/locais'
 
 /** Categoria que o animal deveria ter pela idade e sexo (ou undefined). */
 export function sugerirCategoria(a: Animal, categorias: Categoria[]) {
@@ -31,6 +32,13 @@ export function ListaAnimais() {
   const [status, setStatus] = useState('Ativo')
   const [campoId, setCampoId] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
+  const [modo, setModo] = useState<'lista' | 'local'>(() => {
+    try { return (localStorage.getItem('rebanho-modo-animais') as 'lista' | 'local') || 'lista' } catch { return 'lista' }
+  })
+  const trocarModo = (m: 'lista' | 'local') => {
+    setModo(m)
+    try { localStorage.setItem('rebanho-modo-animais', m) } catch { /* sem armazenamento */ }
+  }
 
   const mCampo = porId(campos)
   const mCat = porId(categorias)
@@ -38,15 +46,16 @@ export function ListaAnimais() {
 
   const lista = useMemo(() => {
     const b = normalizar(busca)
+    const dentro = campoId ? comDescendentes(campoId, campos) : null
     return animais
       .filter((a) => !status || a.status === status)
-      .filter((a) => !campoId || a.campoId === campoId)
+      .filter((a) => !dentro || dentro.has(a.campoId ?? ''))
       .filter((a) => !categoriaId || a.categoriaId === categoriaId)
       .filter((a) => !b || normalizar(`${a.numero ?? ''} ${a.nome ?? ''} ${a.obs ?? ''}`).includes(b))
       .sort((x, y) =>
         (x.numero ?? x.nome ?? '').localeCompare(y.numero ?? y.nome ?? '', 'pt-BR', { numeric: true }),
       )
-  }, [animais, busca, status, campoId, categoriaId])
+  }, [animais, busca, status, campoId, categoriaId, campos])
 
   const cabecas = lista.reduce((s, a) => s + (a.tipo === 'Lote' ? a.quantidade ?? 0 : 1), 0)
 
@@ -57,6 +66,10 @@ export function ListaAnimais() {
         <Link to="/animais/novo" className="botao">
           + Novo
         </Link>
+      </div>
+      <div className="abas">
+        <button className={modo === 'lista' ? 'ativa' : ''} onClick={() => trocarModo('lista')}>Lista</button>
+        <button className={modo === 'local' ? 'ativa' : ''} onClick={() => trocarModo('local')}>Por local · últimos 12 meses</button>
       </div>
       <div className="filtros">
         <input
@@ -72,9 +85,9 @@ export function ListaAnimais() {
             <option key={s}>{s}</option>
           ))}
         </select>
-        <select value={campoId} onChange={(e) => setCampoId(e.target.value)} aria-label="Campo">
-          <option value="">Todos os campos</option>
-          {opcoesDe(campos).map((o) => (
+        <select value={campoId} onChange={(e) => setCampoId(e.target.value)} aria-label="Local">
+          <option value="">Todos os locais</option>
+          {opcoesLocais(campos).map((o) => (
             <option key={o.valor} value={o.valor}>
               {o.rotulo}
             </option>
@@ -94,6 +107,8 @@ export function ListaAnimais() {
       </p>
       {lista.length === 0 ? (
         <p className="vazio">Nenhum animal encontrado.</p>
+      ) : modo === 'local' ? (
+        <PorLocal lista={lista} />
       ) : (
         <ul className="lista-animais">
           {lista.map((a) => (
@@ -106,7 +121,7 @@ export function ListaAnimais() {
                     .join(' · ')}
                 </span>
                 <span className="sutil">
-                  {mCampo.get(a.campoId ?? '')?.nome ?? 'Sem campo'}
+                  {caminho(mCampo.get(a.campoId ?? ''), mCampo) || 'Sem local'}
                   {a.nascimento ? ` · ${fmtIdade(a.nascimento)}` : ''}
                 </span>
               </Link>
@@ -115,6 +130,76 @@ export function ListaAnimais() {
         </ul>
       )}
     </section>
+  )
+}
+
+/** Animais agrupados por local, com o resumo de manejo e pesagem dos últimos 12 meses. */
+function PorLocal({ lista }: { lista: Animal[] }) {
+  const campos = useColecao('campos')
+  const propriedades = useColecao('propriedades')
+  const pesagens = useColecao('pesagens')
+  const aplicacoes = useColecao('aplicacoes')
+  const eventos = useColecao('eventos')
+  const categorias = porId(useColecao('categorias'))
+  const limite = somarDias(hoje(), -365)
+
+  const grupos = useMemo(() => {
+    const porLocal = new Map<string, Animal[]>()
+    for (const a of lista) {
+      const k = a.campoId && campos.some((c) => c.id === a.campoId) ? a.campoId : ''
+      porLocal.set(k, [...(porLocal.get(k) ?? []), a])
+    }
+    const ordem = arvore(campos, propriedades)
+    const out = ordem.filter((n) => porLocal.has(n.campo.id)).map((n) => ({ nome: n.caminho, nivel: nivel(n.campo), animais: porLocal.get(n.campo.id)! }))
+    if (porLocal.has('')) out.push({ nome: 'Sem local definido', nivel: 'Outro' as const, animais: porLocal.get('')! })
+    return out
+  }, [lista, campos, propriedades])
+
+  const resumo = (a: Animal) => {
+    const pes = pesagens.filter((p) => p.animalId === a.id && p.data >= limite).sort((x, y) => x.data.localeCompare(y.data))
+    const vac = aplicacoes.filter((v) => v.animalId === a.id && v.data >= limite)
+    const ev = eventos.filter((e) => (e.femeaId === a.id || e.bezerroId === a.id) && e.data >= limite)
+    const datas = [...pes.map((p) => p.data), ...vac.map((v) => v.data), ...ev.map((e) => e.data)].sort()
+    return {
+      ultimo: pes[pes.length - 1],
+      ganho: pes.length >= 2 ? pes[pes.length - 1].pesoKg - pes[0].pesoKg : undefined,
+      nPes: pes.length,
+      nVac: vac.length,
+      nEv: ev.length,
+      ultimoManejo: datas[datas.length - 1],
+    }
+  }
+
+  return (
+    <>
+      {grupos.map((g) => {
+        const linhas = g.animais.map((a) => ({ a, r: resumo(a) }))
+        const semManejo = linhas.filter((l) => !l.r.ultimoManejo).length
+        return (
+          <div key={g.nome} className="grupo-local">
+            <h2>📍 {g.nome} <small className="sutil">· {g.animais.length} {g.animais.length === 1 ? 'animal' : 'animais'}{semManejo ? ` · ${semManejo} sem manejo em 12 meses` : ''}</small></h2>
+            <div className="tabela-rolagem">
+              <table>
+                <thead><tr><th>Animal</th><th>Último peso</th><th>Ganho 12 m</th><th>Pesagens</th><th>Vacinas</th><th>Reprod.</th><th>Último manejo</th></tr></thead>
+                <tbody>
+                  {linhas.map(({ a, r }) => (
+                    <tr key={a.id} className={r.ultimoManejo ? '' : 'apagado'}>
+                      <td><Link to={`/animais/${a.id}`}>{rotuloAnimal(a)}</Link><br /><small className="sutil">{categorias.get(a.categoriaId ?? '')?.nome ?? ''}</small></td>
+                      <td>{r.ultimo ? <>{fmtNum(r.ultimo.pesoKg, 1)} kg<br /><small className="sutil">{fmtData(r.ultimo.data)}</small></> : '—'}</td>
+                      <td>{r.ganho !== undefined ? `${r.ganho >= 0 ? '+' : ''}${fmtNum(r.ganho, 1)} kg` : '—'}</td>
+                      <td className="num">{r.nPes || '—'}</td>
+                      <td className="num">{r.nVac || '—'}</td>
+                      <td className="num">{r.nEv || '—'}</td>
+                      <td>{r.ultimoManejo ? fmtData(r.ultimoManejo) : <span className="sutil">nenhum</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )
+      })}
+    </>
   )
 }
 
@@ -152,7 +237,7 @@ export function FormAnimal() {
     { nome: 'categoriaId', rotulo: 'Categoria', tipo: 'select', opcoes: opcoesDe(categorias) },
     { nome: 'nascimento', rotulo: 'Nascimento', tipo: 'data' },
     { nome: 'propriedadeId', rotulo: 'Propriedade', tipo: 'select', opcoes: opcoesDe(propriedades) },
-    { nome: 'campoId', rotulo: 'Campo / pasto', tipo: 'select', opcoes: opcoesDe(campos) },
+    { nome: 'campoId', rotulo: 'Local (criadouro / piquete)', tipo: 'select', opcoes: opcoesLocais(campos) },
     { nome: 'mae', rotulo: 'Mãe (número)', mostrarSe: numerado },
     { nome: 'pai', rotulo: 'Pai (número)', mostrarSe: numerado },
     { nome: 'status', rotulo: 'Situação', tipo: 'select', obrigatorio: true, opcoes: opcoesFixas('Ativo', 'Vendido', 'Morto', 'Baixa') },
@@ -243,7 +328,7 @@ export function DetalheAnimal() {
           <dt>Sexo</dt><dd>{a.sexo === 'M' ? 'Macho' : a.sexo === 'F' ? 'Fêmea' : '—'}</dd>
           <dt>Nascimento</dt><dd>{fmtData(a.nascimento)} {a.nascimento && `(${fmtIdade(a.nascimento)})`}</dd>
           <dt>Propriedade</dt><dd>{nome(propriedades, a.propriedadeId)}</dd>
-          <dt>Campo</dt><dd>{nome(campos, a.campoId)}</dd>
+          <dt>Local</dt><dd>{caminho(campos.find((c) => c.id === a.campoId), porId(campos)) || '—'}</dd>
           {a.tipo === 'Numerado' && (<><dt>Mãe / Pai</dt><dd>{a.mae || '—'} / {a.pai || '—'}</dd></>)}
           {a.obs && (<><dt>Obs.</dt><dd>{a.obs}</dd></>)}
         </dl>
