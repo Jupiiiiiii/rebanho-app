@@ -35,5 +35,8 @@ Sem `.env`, o app roda em **modo local** (dados só no aparelho).
 npm install -g firebase-tools
 firebase login
 firebase use --add            # escolha o projeto
-npm run build && firebase deploy
+npm run build && firebase deploy --only firestore:rules
 ```
+
+## Publicação
+O site fica em **https://jupiiiiiii.github.io/rebanho-app/**. Cada push no ramo `main` monta o app e atualiza o ramo `gh-pages` (GitHub Pages: Source = Deploy from a branch, `gh-pages` / root).
