@@ -2,9 +2,9 @@
 // Mostra uma prévia do que vai entrar e só grava depois do "Importar".
 // Pode ser repetida: o que já existe (mesmo brinco no mesmo criadouro, mesmo
 // evento na mesma data, mesma pesagem na mesma data) não é duplicado.
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { lerColecao, novoId, salvar } from '../data/store'
+import { lerColecao, novoId, salvar, useColecao } from '../data/store'
 import type { Animal, EventoRepro, Pesagem, StatusAnimal, TipoEventoRepro } from '../data/types'
 import { fmtNum } from '../util'
 
@@ -107,7 +107,7 @@ function planejar(arq: ArqImportacao): Plano {
     const campo = campos.find((c) => c.id === localId[a.local])
     const dados: Record<string, unknown> = {
       id, tipo: 'Numerado', numero: a.numero, sexo: a.sexo, categoriaId: a.categoria ? catId[a.categoria] : undefined,
-      especieId: bovino, nascimento: a.nascimento, campoId: localId[a.local], propriedadeId: campo?.propriedadeId,
+      especieId: bovino, nascimento: a.nascimento ?? (a.categoria && /vaca/i.test(a.categoria) ? NASCIMENTO_PADRAO_VACA : undefined), campoId: localId[a.local], propriedadeId: campo?.propriedadeId,
       mae: a.mae, status: a.status ?? 'Ativo', obs: a.obs,
     }
     novosAnimais[a.chave] = dados
@@ -165,7 +165,22 @@ function planejar(arq: ArqImportacao): Plano {
   return { titulo: arq.titulo, gravar, novos, jaExistiam, avisos }
 }
 
+export const NASCIMENTO_PADRAO_VACA = '2019-06-30'
+
+/** Vacas (categoria com "vaca") sem data de nascimento. */
+function vacasSemNascimento() {
+  const cats = lerColecao('categorias')
+  const vaca = new Set(cats.filter((c) => /vaca/i.test(c.nome)).map((c) => c.id))
+  return lerColecao('animais').filter((a) => a.tipo === 'Numerado' && !a.nascimento && vaca.has(a.categoriaId ?? ''))
+}
+
 export function Importar() {
+  const animaisAgora = useColecao('animais')
+  const semNasc = useMemo(() => vacasSemNascimento(), [animaisAgora]) // eslint-disable-line react-hooks/exhaustive-deps
+  const padronizar = () => {
+    for (const a of semNasc) salvar('animais', { ...a, nascimento: NASCIMENTO_PADRAO_VACA })
+    setFeito(`${semNasc.length} vacas ficaram com nascimento em 30/06/2019.`)
+  }
   const [plano, setPlano] = useState<Plano>()
   const [erro, setErro] = useState('')
   const [feito, setFeito] = useState('')
@@ -203,6 +218,13 @@ export function Importar() {
         {erro && <p className="erro">{erro}</p>}
         {feito && <p className="sucesso">✅ {feito}</p>}
       </div>
+      {semNasc.length > 0 && (
+        <div className="cartao">
+          <h2>Vacas sem data de nascimento</h2>
+          <p>{semNasc.length} vacas estão sem data de nascimento. O padrão da fazenda é <strong>30/06/2019</strong>.</p>
+          <button onClick={padronizar}>Padronizar {semNasc.length} vacas para 30/06/2019</button>
+        </div>
+      )}
       {plano && n && (
         <div className="cartao">
           <h2>{plano.titulo}</h2>

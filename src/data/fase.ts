@@ -39,6 +39,8 @@ export function calcularFase(a: Animal, peso: number | undefined, gestacao: bool
     return { ...base, fase: 'Garrote', automatica: true, falta: idade < 24 ? undefined : peso === undefined ? 'sem pesagem' : `falta ${Math.ceil(PESO_ADULTO - peso)} kg` }
   }
   if (idade >= 24 && (peso ?? 0) >= PESO_ADULTO && gestacao) return { ...base, fase: 'Vaca', automatica: true }
+  // Quem já está cadastrada como vaca continua vaca (não volta a ser novilha)
+  if (idade >= 24 && (categoria ?? '').toLowerCase().startsWith('vaca')) return { ...base, fase: 'Vaca', automatica: true }
   // Vaca que já pariu continua vaca mesmo sem pesagem recente
   if (idade >= 24 && gestacao && peso === undefined) return { ...base, fase: 'Vaca', automatica: true }
   const falta = idade < 24 ? undefined
