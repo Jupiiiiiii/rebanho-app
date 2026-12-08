@@ -215,3 +215,12 @@ tr.apagado td { color: var(--sutil); }
 .historico { border-left: 4px solid var(--verde); }
 .historico .titulo-linha { margin-bottom: 0.2rem; }
 .historico p { margin: 0.2rem 0; }
+
+/* Lista de animais: último manejo + o que tinha antes */
+.lista-animais li.com-historico { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; margin-bottom: 0.4rem; }
+.lista-animais li.com-historico a { border: none; margin: 0; background: none; padding-bottom: 0.25rem; }
+.ultimo-manejo { padding: 0 1rem 0.6rem; font-size: 0.88rem; }
+.ultimo-manejo p { margin: 0.15rem 0; }
+.ultimo-manejo .linha-tempo { margin: 0.3rem 0; }
+button.link { background: none; border: none; color: var(--verde); padding: 0.3rem 0; min-height: 0; font-weight: 600; cursor: pointer; text-align: left; }
+.planilha-antiga { color: var(--sutil, #666); font-size: 0.82rem; border-left: 3px solid var(--borda); padding-left: 0.5rem; }

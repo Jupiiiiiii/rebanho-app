@@ -4,6 +4,7 @@ import { Formulario, opcoesDe, opcoesFixas, type Campo } from '../components/For
 import { excluir, salvar, useColecao } from '../data/store'
 import type { Animal, Categoria } from '../data/types'
 import { ReproAnimal } from './Reproducao'
+import { UltimoManejo, useHistoricoTodos } from '../components/Historico'
 import { fmtData, fmtIdade, fmtNum, gmd, hoje, idadeMeses, normalizar, porId, rotuloAnimal, somarDias } from '../util'
 import { arvore, caminho, comDescendentes, nivel, opcoesLocais } from '../data/locais'
 
@@ -40,6 +41,7 @@ export function ListaAnimais() {
     try { localStorage.setItem('rebanho-modo-animais', m) } catch { /* sem armazenamento */ }
   }
 
+  const historico = useHistoricoTodos()
   const mCampo = porId(campos)
   const mCat = porId(categorias)
   const mRaca = porId(racas)
@@ -112,7 +114,7 @@ export function ListaAnimais() {
       ) : (
         <ul className="lista-animais">
           {lista.map((a) => (
-            <li key={a.id}>
+            <li key={a.id} className="com-historico">
               <Link to={`/animais/${a.id}`}>
                 <strong>{rotuloAnimal(a)}</strong>
                 <span>
@@ -125,6 +127,7 @@ export function ListaAnimais() {
                   {a.nascimento ? ` · ${fmtIdade(a.nascimento)}` : ''}
                 </span>
               </Link>
+              <UltimoManejo a={a} itens={historico(a)} />
             </li>
           ))}
         </ul>
