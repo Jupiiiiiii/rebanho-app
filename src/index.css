@@ -253,3 +253,6 @@ table.grade .g-nova input { width: 4rem; min-height: 0; padding: 0.2rem; font-si
 table.grade .g-cod { width: 6ch; min-width: 6ch; max-width: 6ch; box-sizing: content-box; overflow: hidden; text-overflow: clip; font-family: ui-monospace, Menlo, Consolas, monospace; }
 table.grade th.g-cod small { display: block; font-size: 0.7rem; color: #aaa; font-weight: 400; }
 table.grade .g-nova input { width: 6ch; font-family: ui-monospace, Menlo, Consolas, monospace; box-sizing: content-box; }
+/* Grade: datas dd/mm/aaaa na vertical para manter as colunas com 6 caracteres */
+table.grade th.g-data { vertical-align: bottom; height: 6.2rem; padding: 0.3rem 0; text-align: center; }
+table.grade th.g-data span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; font-size: 0.8rem; letter-spacing: 0.02em; }

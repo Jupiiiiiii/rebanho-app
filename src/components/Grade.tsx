@@ -10,6 +10,12 @@ import { fmtNum, hoje } from '../util'
 
 const MESES: Record<string, number> = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 }
 
+/** Data no formato dd/mm/aaaa. Coluna só com mês ("jun/25") vira dia 01. */
+function dataGrade(iso: string) {
+  const [a, m, d] = iso.split('-')
+  return `${d === '00' ? '01' : d}/${m}/${a}`
+}
+
 interface Coluna { chave: string; ordem: string; rotulo: string }
 type Celula = { codigo: string; fonte: 'planilha' | 'app' }
 
@@ -34,7 +40,7 @@ function codigosDaPlanilha(a: Animal): { col: Coluna; codigo: string }[] {
       const mes = mm && MESES[mm[1].toLowerCase()]
       if (mm && mes) {
         const ordem = `20${mm[2]}-${String(mes).padStart(2, '0')}-00`
-        out.push({ col: { chave: ordem, ordem, rotulo: `${mm[1].toLowerCase()}/${mm[2]}` }, codigo: cod })
+        out.push({ col: { chave: ordem, ordem, rotulo: `mês ${mm[1].toLowerCase()}/${mm[2]} (o dia não foi anotado na planilha)` }, codigo: cod })
       }
       // Colunas sem data nenhuma ficam só no Obs.
     }
@@ -157,12 +163,8 @@ export function Grade({ lista }: { lista: Animal[] }) {
               <th className="g-fixa">Nr</th>
               <th className="g-fixa g-brinco">Brinco</th>
               <th>M/A</th>
-              {colunas.map((c) => {
-                const [d, ano] = c.rotulo.includes('/') && c.rotulo.split('/').length === 3
-                  ? [c.rotulo.slice(0, 5), c.rotulo.slice(6)] : [c.rotulo, '']
-                return <th key={c.chave} className="g-cod" title={c.rotulo}>{d}{ano && <small>{ano}</small>}</th>
-              })}
-              {lancando && <th className="g-nova g-cod">{data.split('-').reverse().join('/').slice(0, 5)}<small>{data.slice(2, 4)}</small></th>}
+              {colunas.map((c) => <th key={c.chave} className="g-cod g-data" title={c.rotulo}><span>{dataGrade(c.ordem)}</span></th>)}
+              {lancando && <th className="g-nova g-cod g-data"><span>{dataGrade(data)}</span></th>}
             </tr>
           </thead>
           <tbody>
