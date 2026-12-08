@@ -244,3 +244,8 @@ table.grade td.g-vacina { background: #00e5ee; color: #000; }
 table.grade .g-nova { background: #1f3b26; }
 table.grade .g-nova input { width: 4rem; min-height: 0; padding: 0.2rem; font-size: 0.9rem; }
 .data-grade { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Busca por brinco no Início */
+.busca-inicio .form { display: flex; flex-direction: column; gap: 0.3rem; }
+.busca-inicio input { font-size: 1.1rem; }
+.ficha-inicio { margin-top: 0.8rem; border-top: 1px solid var(--borda); padding-top: 0.6rem; }

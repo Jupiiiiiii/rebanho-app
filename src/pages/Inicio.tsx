@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { FichaAnimal } from './Animais'
 import { Link } from 'react-router-dom'
 import { useColecao, useStatus } from '../data/store'
 import { criarCadastrosIniciais } from '../data/sementes'
@@ -77,6 +79,8 @@ export function Inicio() {
     <section>
       <h1>Fazenda São Pedro</h1>
 
+      <BuscaBrinco />
+
       {especies.length === 0 && !(st.modo === 'nuvem' && st.semServidor) && (
         <div className="alerta">
           <strong>Primeiro acesso?</strong> Crie os cadastros básicos (espécies, raças, categorias, vacinas comuns e a propriedade) com um clique. Dá para editar tudo depois.
@@ -129,5 +133,44 @@ export function Inicio() {
         </>
       )}
     </section>
+  )
+}
+
+/** Campo do Início: digita o brinco e mostra a ficha completa do animal. */
+function BuscaBrinco() {
+  const animais = useColecao('animais')
+  const campos = porId(useColecao('campos'))
+  const [texto, setTexto] = useState('')
+  const [escolhido, setEscolhido] = useState('')
+  const t = texto.trim().toLowerCase().replace(/\s+/g, ' ')
+  const nucleo = (n?: string) => (n ?? '').toLowerCase().split(' ')[0]
+  const achados = t
+    ? animais.filter((a) => (a.numero ?? '').toLowerCase() === t || nucleo(a.numero) === t || (a.nome ?? '').toLowerCase() === t)
+    : []
+  const parecidos = t && !achados.length ? animais.filter((a) => (a.numero ?? '').toLowerCase().startsWith(t)).slice(0, 8) : []
+  const a = achados.length === 1 ? achados[0] : achados.find((x) => x.id === escolhido)
+  return (
+    <div className="cartao busca-inicio">
+      <label className="form">
+        <span>🔎 Brinco do animal</span>
+        <input type="search" value={texto} onChange={(e) => { setTexto(e.target.value); setEscolhido('') }} placeholder="Ex.: 2205 ou 26600 XV" autoComplete="off" />
+      </label>
+      {achados.length > 1 && (
+        <p>Tem {achados.length} com esse número:{' '}
+          {achados.map((x) => (
+            <button key={x.id} className={`peq ${x.id === escolhido ? '' : 'sec'}`} onClick={() => setEscolhido(x.id)} style={{ marginRight: '0.3rem' }}>
+              {x.numero} · {campos.get(x.campoId ?? '')?.nome ?? 'sem local'}{x.status !== 'Ativo' ? ` · ${x.status}` : ''}
+            </button>
+          ))}
+        </p>
+      )}
+      {parecidos.length > 0 && (
+        <p>Você quis dizer:{' '}
+          {parecidos.map((x) => <button key={x.id} className="sec peq" onClick={() => setTexto(x.numero ?? '')} style={{ marginRight: '0.3rem' }}>{x.numero}</button>)}
+        </p>
+      )}
+      {t && !achados.length && !parecidos.length && <p className="vazio">Nenhum animal com esse número.</p>}
+      {a && <FichaAnimal a={a} naInicio />}
+    </div>
   )
 }

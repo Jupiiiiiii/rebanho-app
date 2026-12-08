@@ -313,8 +313,15 @@ export function FormAnimal() {
 
 export function DetalheAnimal() {
   const { id } = useParams()
-  const nav = useNavigate()
   const animais = useColecao('animais')
+  const a = animais.find((x) => x.id === id)
+  if (!a) return <p>Animal não encontrado (talvez ainda esteja carregando).</p>
+  return <FichaAnimal a={a} />
+}
+
+/** Ficha completa do animal (usada na página do animal e na busca do Início). */
+export function FichaAnimal({ a, naInicio = false }: { a: Animal; naInicio?: boolean }) {
+  const nav = useNavigate()
   const pesagens = useColecao('pesagens')
   const aplicacoes = useColecao('aplicacoes')
   const vacinas = useColecao('vacinas')
@@ -323,9 +330,7 @@ export function DetalheAnimal() {
   const especies = useColecao('especies')
   const campos = useColecao('campos')
   const propriedades = useColecao('propriedades')
-  const a = animais.find((x) => x.id === id)
-  if (!a) return <p>Animal não encontrado (talvez ainda esteja carregando).</p>
-
+  const fase = useFases()(a)
   const pes = pesagens.filter((p) => p.animalId === a.id).sort((x, y) => y.data.localeCompare(x.data))
   const apl = aplicacoes.filter((p) => p.animalId === a.id).sort((x, y) => y.data.localeCompare(x.data))
   const mVac = porId(vacinas)
@@ -334,12 +339,14 @@ export function DetalheAnimal() {
   const nome = <T extends { id: string; nome: string }>(lista: T[], id?: string) => lista.find((i) => i.id === id)?.nome ?? '—'
 
   return (
-    <section>
-      <p className="migalha">
-        <Link to="/animais">Animais</Link> ›
-      </p>
+    <section className={naInicio ? 'ficha-inicio' : ''}>
+      {!naInicio && (
+        <p className="migalha">
+          <Link to="/animais">Animais</Link> ›
+        </p>
+      )}
       <div className="titulo-linha">
-        <h1>{rotuloAnimal(a)}</h1>
+        {naInicio ? <h2>{rotuloAnimal(a)}</h2> : <h1>{rotuloAnimal(a)}</h1>}
         <Link to={`/animais/${a.id}/editar`} className="botao sec">
           Editar
         </Link>
@@ -361,7 +368,7 @@ export function DetalheAnimal() {
           {a.tipo === 'Lote' && (<><dt>Cabeças</dt><dd>{a.quantidade}</dd></>)}
           <dt>Espécie</dt><dd>{nome(especies, a.especieId)}</dd>
           <dt>Raça</dt><dd>{nome(racas, a.racaId)}</dd>
-          <dt>Categoria</dt><dd>{nome(categorias, a.categoriaId)}</dd>
+          <dt>Categoria</dt><dd>{nome(categorias, a.categoriaId)}{fase.fase && fase.automatica ? ` · pela idade: ${fase.fase}${fase.falta ? ` (${fase.falta})` : ''}` : ''}</dd>
           <dt>Sexo</dt><dd>{a.sexo === 'M' ? 'Macho' : a.sexo === 'F' ? 'Fêmea' : '—'}</dd>
           <dt>Nascimento</dt><dd>{fmtData(a.nascimento)} {a.nascimento && `(${fmtIdade(a.nascimento)})`}</dd>
           <dt>Propriedade</dt><dd>{nome(propriedades, a.propriedadeId)}</dd>
@@ -431,7 +438,7 @@ export function DetalheAnimal() {
         </div>
       )}
 
-      <p style={{ marginTop: '2rem' }}>
+      {!naInicio && <p style={{ marginTop: '2rem' }}>
         <button
           className="perigo"
           onClick={() => {
@@ -443,7 +450,7 @@ export function DetalheAnimal() {
         >
           Excluir animal
         </button>
-      </p>
+      </p>}
     </section>
   )
 }
