@@ -32,13 +32,14 @@ export function ListaAlertas({ alertas, limite }: { alertas: Alerta[]; limite?: 
 export function Reproducao() {
   const animais = useColecao('animais')
   const eventos = useColecao('eventos')
+  const categorias = useColecao('categorias')
   const [filtro, setFiltro] = useState<Situacao | ''>('')
   const matrizes = useMemo(
-    () => animais.filter(ehMatriz).map((a) => situacaoMatriz(a, eventos, animais))
+    () => animais.filter(ehMatriz).map((a) => situacaoMatriz(a, eventos, animais, categorias))
       .sort((x, y) => (x.animal.numero ?? '').localeCompare(y.animal.numero ?? '', 'pt-BR', { numeric: true })),
     [animais, eventos],
   )
-  const alertas = useMemo(() => alertasRepro(animais, eventos), [animais, eventos])
+  const alertas = useMemo(() => alertasRepro(animais, eventos, categorias), [animais, eventos, categorias])
   const conta = (s: Situacao) => matrizes.filter((m) => m.situacao === s).length
   const prenhas = conta('Prenha')
   const diagnosticadas = matrizes.filter((m) => m.ultimoDiagnostico).length
@@ -105,7 +106,8 @@ function Migalha() {
 function useMatrizes() {
   const animais = useColecao('animais')
   const eventos = useColecao('eventos')
-  return useMemo(() => animais.filter(ehMatriz).map((a) => situacaoMatriz(a, eventos, animais)), [animais, eventos])
+  const categorias = useColecao('categorias')
+  return useMemo(() => animais.filter(ehMatriz).map((a) => situacaoMatriz(a, eventos, animais, categorias)), [animais, eventos, categorias])
 }
 
 export function RegistrarCobertura() {
@@ -346,11 +348,12 @@ const DESC: Record<EventoRepro['tipo'], string> = {
 export function ReproAnimal({ a }: { a: Animal }) {
   const animais = useColecao('animais')
   const eventos = useColecao('eventos')
+  const categorias = useColecao('categorias')
   const mAni = porId(animais)
   const mae = a.maeId ? mAni.get(a.maeId) : a.mae ? animais.find((x) => x.numero === a.mae) : undefined
   const filhos = bezerrosDe(a, animais).sort((x, y) => (y.nascimento ?? '').localeCompare(x.nascimento ?? ''))
   const meus = eventos.filter((e) => e.femeaId === a.id || e.bezerroId === a.id).sort((x, y) => y.data.localeCompare(x.data))
-  const m = a.sexo === 'F' && a.tipo === 'Numerado' ? situacaoMatriz(a, eventos, animais) : undefined
+  const m = a.sexo === 'F' && a.tipo === 'Numerado' ? situacaoMatriz(a, eventos, animais, categorias) : undefined
   if (!m && !mae && !meus.length) return null
 
   return (

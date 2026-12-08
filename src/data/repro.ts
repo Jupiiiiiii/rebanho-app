@@ -1,5 +1,5 @@
 // Regras da reprodução (fazenda de cria): situação de cada matriz e alertas.
-import type { Animal, EventoRepro } from './types'
+import type { Animal, Categoria, EventoRepro } from './types'
 import { diasAte, hoje, idadeMeses, somarDias } from '../util'
 
 export const GESTACAO_DIAS = 290 // média de zebuínos (Nelore ~ 290–295 dias)
@@ -39,7 +39,13 @@ export function desmamado(b: Animal, eventos: EventoRepro[]) {
   return eventos.some((e) => e.tipo === 'Desmame' && e.bezerroId === b.id)
 }
 
-export function situacaoMatriz(a: Animal, eventos: EventoRepro[], animais: Animal[]): Matriz {
+/** Vaca adulta pelo cadastro (categoria com "vaca" no nome). */
+export function ehVaca(a: Animal, categorias?: Categoria[]) {
+  const c = categorias?.find((x) => x.id === a.categoriaId)
+  return !!c && /vaca/i.test(c.nome)
+}
+
+export function situacaoMatriz(a: Animal, eventos: EventoRepro[], animais: Animal[], categorias?: Categoria[]): Matriz {
   const ev = eventos.filter((e) => e.femeaId === a.id).sort(ord)
   const partos = ev.filter((e) => e.tipo === 'Parto' || e.tipo === 'Aborto')
   const ultimoParto = [...partos].reverse().find((e) => e.tipo === 'Parto') 
@@ -65,8 +71,9 @@ export function situacaoMatriz(a: Animal, eventos: EventoRepro[], animais: Anima
     previsaoParto = somarDias(ultimaCobertura.data, GESTACAO_DIAS)
   } else if (ultimoParto && !ultimoDiagnostico && diasEntre(ultimoParto.data, hoje()) < 60) {
     situacao = 'Parida'
-  } else if (!partos.length) {
-    situacao = (idadeMeses(a.nascimento) ?? 99) >= IDADE_COBERTURA_NOVILHA ? 'Novilha a cobrir' : 'Novilha'
+  } else if (!partos.length && !ultimoDiagnostico && !ehVaca(a, categorias)) {
+    // Sem data de nascimento não dá para saber se já passou da idade de cobrir.
+    situacao = (idadeMeses(a.nascimento) ?? 0) >= IDADE_COBERTURA_NOVILHA ? 'Novilha a cobrir' : 'Novilha'
   } else {
     situacao = 'Vazia'
   }
@@ -94,10 +101,10 @@ export interface Alerta {
   quando?: string
 }
 
-export function alertasRepro(animais: Animal[], eventos: EventoRepro[]): Alerta[] {
+export function alertasRepro(animais: Animal[], eventos: EventoRepro[], categorias?: Categoria[]): Alerta[] {
   const out: Alerta[] = []
   for (const a of animais.filter(ehMatriz)) {
-    const m = situacaoMatriz(a, eventos, animais)
+    const m = situacaoMatriz(a, eventos, animais, categorias)
     if (m.situacao === 'Prenha' && m.previsaoParto) {
       const d = diasAte(m.previsaoParto)
       if (d <= 30) out.push({ tipo: 'parto', nivel: d < 0 ? 'urgente' : 'atencao', animal: a, quando: m.previsaoParto,

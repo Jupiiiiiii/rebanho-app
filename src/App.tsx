@@ -1,3 +1,4 @@
+import { Importar } from './pages/Importar'
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { useStatus } from './data/store'
 import { DetalheAnimal, FormAnimal, ListaAnimais } from './pages/Animais'
@@ -56,6 +57,7 @@ export default function App() {
             <Route path="/cadastros/:col" element={<ListaCadastro />} />
             <Route path="/config" element={<Config />} />
             <Route path="/depuracao" element={<Depuracao />} />
+            <Route path="/importar" element={<Importar />} />
             <Route path="/reproducao" element={<Reproducao />} />
             <Route path="/reproducao/cobertura" element={<RegistrarCobertura />} />
             <Route path="/reproducao/diagnostico" element={<RegistrarDiagnostico />} />

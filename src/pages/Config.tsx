@@ -106,6 +106,11 @@ export function Config() {
         <Link to="/cadastros" className="botao sec">📋 Abrir cadastros</Link>
       </div>
       <div className="cartao">
+        <h2>Importar planilhas</h2>
+        <p>Traz para o app os dados das planilhas antigas (vacas, bezerros, vendas e pesagens).</p>
+        <Link to="/importar" className="botao sec">📥 Importar planilhas</Link>
+      </div>
+      <div className="cartao">
         <h2>Backup</h2>
         <p>Baixe uma cópia de todos os dados em um arquivo, ou restaure a partir de um backup.</p>
         <div className="acoes" style={{ justifyContent: 'flex-start' }}>

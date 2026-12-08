@@ -59,7 +59,7 @@ export function Inicio() {
   const agenda = useAgenda()
   const st = useStatus()
   const eventos = useColecao('eventos')
-  const alertas = alertasRepro(animais, eventos)
+  const alertas = alertasRepro(animais, eventos, categorias)
   const ativos = animais.filter((a) => a.status === 'Ativo')
   const cab = (l: typeof animais) => l.reduce((s, a) => s + (a.tipo === 'Lote' ? a.quantidade ?? 0 : 1), 0)
   const mCat = porId(categorias)
