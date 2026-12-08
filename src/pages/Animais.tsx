@@ -5,6 +5,7 @@ import { excluir, salvar, useColecao } from '../data/store'
 import type { Animal, Categoria } from '../data/types'
 import { ReproAnimal } from './Reproducao'
 import { UltimoManejo, useHistoricoTodos } from '../components/Historico'
+import { ORDEM_FASES, useFases, type InfoFase } from '../data/fase'
 import { fmtData, fmtIdade, fmtNum, gmd, hoje, idadeMeses, normalizar, porId, rotuloAnimal, somarDias } from '../util'
 import { arvore, caminho, comDescendentes, nivel, opcoesLocais } from '../data/locais'
 
@@ -33,10 +34,12 @@ export function ListaAnimais() {
   const [status, setStatus] = useState('Ativo')
   const [campoId, setCampoId] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
-  const [modo, setModo] = useState<'lista' | 'local'>(() => {
-    try { return (localStorage.getItem('rebanho-modo-animais') as 'lista' | 'local') || 'lista' } catch { return 'lista' }
+  const [fase, setFase] = useState('')
+  const [modo, setModo] = useState<'lista' | 'local' | 'idade'>(() => {
+    try { return (localStorage.getItem('rebanho-modo-animais') as 'lista' | 'local' | 'idade') || 'lista' } catch { return 'lista' }
   })
-  const trocarModo = (m: 'lista' | 'local') => {
+  const fases = useFases()
+  const trocarModo = (m: 'lista' | 'local' | 'idade') => {
     setModo(m)
     try { localStorage.setItem('rebanho-modo-animais', m) } catch { /* sem armazenamento */ }
   }
@@ -53,11 +56,36 @@ export function ListaAnimais() {
       .filter((a) => !status || a.status === status)
       .filter((a) => !dentro || dentro.has(a.campoId ?? ''))
       .filter((a) => !categoriaId || a.categoriaId === categoriaId)
+      .filter((a) => !fase || (fases(a).fase ?? 'Sem idade') === fase)
       .filter((a) => !b || normalizar(`${a.numero ?? ''} ${a.nome ?? ''} ${a.obs ?? ''}`).includes(b))
       .sort((x, y) =>
         (x.numero ?? x.nome ?? '').localeCompare(y.numero ?? y.nome ?? '', 'pt-BR', { numeric: true }),
       )
-  }, [animais, busca, status, campoId, categoriaId, campos])
+  }, [animais, busca, status, campoId, categoriaId, campos, fase, fases])
+
+  const linha = (a: Animal) => {
+    const f: InfoFase = fases(a)
+    const cad = mCat.get(a.categoriaId ?? '')?.nome
+    return (
+      <li key={a.id} className="com-historico">
+        <Link to={`/animais/${a.id}`}>
+          <strong>{rotuloAnimal(a)}</strong>
+          <span>
+            {[f.fase, cad && f.fase && !f.fase.startsWith(cad) && !cad.startsWith(f.fase) ? `cadastro: ${cad}` : !f.fase ? cad : '', mRaca.get(a.racaId ?? '')?.nome, a.sexo === 'M' ? 'Macho' : a.sexo === 'F' ? 'Fêmea' : '']
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+          <span className="sutil">
+            {caminho(mCampo.get(a.campoId ?? ''), mCampo) || 'Sem local'}
+            {a.nascimento ? ` · ${fmtIdade(a.nascimento)}` : ''}
+            {f.peso !== undefined ? ` · ${fmtNum(f.peso)} kg` : ''}
+            {f.falta ? ` · ${f.falta}` : ''}
+          </span>
+        </Link>
+        <UltimoManejo a={a} itens={historico(a)} />
+      </li>
+    )
+  }
 
   const cabecas = lista.reduce((s, a) => s + (a.tipo === 'Lote' ? a.quantidade ?? 0 : 1), 0)
 
@@ -71,7 +99,8 @@ export function ListaAnimais() {
       </div>
       <div className="abas">
         <button className={modo === 'lista' ? 'ativa' : ''} onClick={() => trocarModo('lista')}>Lista</button>
-        <button className={modo === 'local' ? 'ativa' : ''} onClick={() => trocarModo('local')}>Por local · últimos 12 meses</button>
+        <button className={modo === 'idade' ? 'ativa' : ''} onClick={() => trocarModo('idade')}>Por idade</button>
+        <button className={modo === 'local' ? 'ativa' : ''} onClick={() => trocarModo('local')}>Por local · 12 meses</button>
       </div>
       <div className="filtros">
         <input
@@ -95,6 +124,10 @@ export function ListaAnimais() {
             </option>
           ))}
         </select>
+        <select value={fase} onChange={(e) => setFase(e.target.value)} aria-label="Fase pela idade">
+          <option value="">Todas as idades</option>
+          {[...ORDEM_FASES, 'Sem idade'].map((f) => <option key={f}>{f}</option>)}
+        </select>
         <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} aria-label="Categoria">
           <option value="">Todas as categorias</option>
           {opcoesDe(categorias).map((o) => (
@@ -112,25 +145,22 @@ export function ListaAnimais() {
       ) : modo === 'local' ? (
         <PorLocal lista={lista} />
       ) : (
-        <ul className="lista-animais">
-          {lista.map((a) => (
-            <li key={a.id} className="com-historico">
-              <Link to={`/animais/${a.id}`}>
-                <strong>{rotuloAnimal(a)}</strong>
-                <span>
-                  {[mCat.get(a.categoriaId ?? '')?.nome, mRaca.get(a.racaId ?? '')?.nome, a.sexo === 'M' ? 'Macho' : a.sexo === 'F' ? 'Fêmea' : '']
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                <span className="sutil">
-                  {caminho(mCampo.get(a.campoId ?? ''), mCampo) || 'Sem local'}
-                  {a.nascimento ? ` · ${fmtIdade(a.nascimento)}` : ''}
-                </span>
-              </Link>
-              <UltimoManejo a={a} itens={historico(a)} />
-            </li>
-          ))}
-        </ul>
+        modo === 'idade' ? (
+          <>
+            {[...ORDEM_FASES, undefined].map((f) => {
+              const doGrupo = lista.filter((a) => fases(a).fase === f)
+              if (!doGrupo.length) return null
+              return (
+                <div key={f ?? 'sem'} className="grupo-local">
+                  <h2>{f ? `${f}s`.replace('Boi para vendas', 'Bois para venda') : 'Sem data de nascimento nem categoria'} <small className="sutil">· {doGrupo.length}</small></h2>
+                  <ul className="lista-animais">{doGrupo.map((a) => linha(a))}</ul>
+                </div>
+              )
+            })}
+          </>
+        ) : (
+        <ul className="lista-animais">{lista.map((a) => linha(a))}</ul>
+        )
       )}
     </section>
   )
