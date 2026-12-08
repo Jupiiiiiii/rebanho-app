@@ -16,6 +16,7 @@ export interface StatusSync {
   modo: Modo
   online: boolean
   pendentes: boolean // há alterações feitas offline ainda não enviadas
+  fila?: { col: string; id: string; op: string; quando: string; campos: string[] }[]
   carregado: boolean
   usuario: string | null // e-mail de quem está logado (modo nuvem)
   precisaLogin: boolean

@@ -23,19 +23,19 @@ import {
   signOut,
 } from 'firebase/auth'
 import {
+  runTransaction,
   collection,
   connectFirestoreEmulator,
-  deleteDoc,
   doc,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
-  setDoc,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { atualizarColecao, atualizarStatus, definirBackend } from './store'
-import { COLECOES, type NomeColecao } from './types'
+import { aparelhoId, aparelhoNome } from './aparelho'
+import { COLECOES, type Log, type Mudanca, type NomeColecao } from './types'
 
 type Registro = Record<string, unknown> & { id: string }
 interface ItemFila {
@@ -44,13 +44,32 @@ interface ItemFila {
   id: string
   op: 'put' | 'del'
   dados?: Registro
+  // Para a depuração e a mesclagem:
+  quando?: string
+  existia?: boolean // o registro já existia neste aparelho quando foi alterado
+  baseAtualizadoEm?: string // versão em que a alteração foi baseada
+  mudancas?: Mudanca[]
 }
+
+const IGNORAR = new Set(['id', 'atualizadoEm', '_aparelhoId', '_aparelhoNome'])
+const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+function diferencas(antes: Registro | undefined, depois: Registro): Mudanca[] {
+  const campos = new Set([...Object.keys(antes ?? {}), ...Object.keys(depois)])
+  const out: Mudanca[] = []
+  for (const c of campos) {
+    if (IGNORAR.has(c)) continue
+    if (!igual(antes?.[c], depois[c])) out.push({ campo: c, antes: antes?.[c], depois: depois[c] })
+  }
+  return out
+}
+// O Firestore não aceita "undefined" dentro de listas: troca por null.
+const limpo = <T,>(v: T): T => JSON.parse(JSON.stringify(v, (_k, x) => (x === undefined ? null : x)))
 
 class Espelho extends Dexie {
   fila!: Table<ItemFila, number>
   constructor(nome: string) {
     super(nome)
-    this.version(1).stores({
+    this.version(2).stores({
       ...Object.fromEntries(COLECOES.map((c) => [c, 'id'])),
       fila: '++seq, col',
     })
@@ -93,11 +112,78 @@ export function iniciarNuvem(config: FirebaseOptions, fazendaId: string) {
     atualizarColecao(col, [...m.values()] as never)
   }
   const publicarTudo = () => COLECOES.forEach(publicarColecao)
-  const publicarFila = () => atualizarStatus({ pendentes: fila.length > 0 })
+  const publicarFila = () =>
+    atualizarStatus({
+      pendentes: fila.length > 0,
+      fila: fila.map((f) => ({ col: f.col, id: f.id, op: f.op, quando: f.quando ?? '', campos: (f.mudancas ?? []).map((m) => m.campo) })),
+    })
+
+  const atual = (col: NomeColecao, id: string): Registro | undefined => {
+    let r = base.get(col)!.get(id)
+    for (const f of fila) if (f.col === col && f.id === id) r = f.op === 'put' ? f.dados : undefined
+    return r
+  }
 
   // ---- envio da fila para a nuvem ----
+  // Cada item vai numa transação: lê a versão da nuvem, mescla campo a campo
+  // e grava junto um registro na coleção "log" (aba Depuração).
   let logado = false
+  let usuario: string | null = null
   let enviando = false
+
+  const enviarItem = (item: ItemFila) =>
+    runTransaction(db, async (tx) => {
+      const d = doc(ref(item.col), item.id)
+      const snap = await tx.get(d)
+      const nuvem = snap.exists() ? (snap.data() as Registro) : undefined
+      const mudouLa = !!nuvem && item.existia && nuvem.atualizadoEm !== item.baseAtualizadoEm
+      const outro = nuvem ? { outroAparelho: String(nuvem._aparelhoNome ?? 'outro aparelho'), outroQuando: String(nuvem.atualizadoEm ?? '') } : {}
+      const agora = new Date().toISOString()
+      const log: Log = {
+        id: item.seq + '-' + aparelhoId().slice(0, 8) + '-' + Date.now().toString(36),
+        atualizadoEm: agora,
+        quando: item.quando ?? agora,
+        enviadoEm: agora,
+        aparelhoId: aparelhoId(),
+        aparelhoNome: aparelhoNome(),
+        usuario: usuario ?? undefined,
+        col: item.col,
+        docId: item.id,
+        op: item.op === 'del' ? 'excluir' : item.existia ? 'editar' : 'criar',
+        mudancas: item.mudancas ?? [],
+      }
+
+      if (item.op === 'del') {
+        if (mudouLa) log.conflito = { tipo: 'editado-la', ...outro, resultado: 'Foi editado em outro aparelho, mas a exclusão feita aqui chegou depois e venceu.' }
+        if (nuvem) tx.delete(d)
+      } else {
+        const marca = { atualizadoEm: item.dados!.atualizadoEm, _aparelhoId: aparelhoId(), _aparelhoNome: aparelhoNome() }
+        if (!nuvem) {
+          if (item.existia) log.conflito = { tipo: 'excluido-la', resultado: 'Tinha sido excluído em outro aparelho; a alteração feita aqui recriou o registro.' }
+          tx.set(d, { ...item.dados!, ...marca })
+        } else if (!mudouLa) {
+          tx.set(d, { ...item.dados!, ...marca })
+        } else {
+          // Mescla: aplica só os campos que este aparelho mudou sobre a versão da nuvem.
+          const final: Registro = { ...nuvem }
+          for (const m of item.mudancas ?? []) {
+            if (m.depois === undefined) delete final[m.campo]
+            else final[m.campo] = m.depois
+          }
+          const choques = (item.mudancas ?? []).filter((m) => !igual(nuvem[m.campo], m.antes) && !igual(nuvem[m.campo], m.depois))
+          log.conflito = choques.length
+            ? {
+                tipo: 'mesmo-campo', ...outro,
+                campos: choques.map((m) => ({ campo: m.campo, base: m.antes, nuvem: nuvem[m.campo], este: m.depois })),
+                resultado: 'Os dois aparelhos mudaram o mesmo campo; ficou o valor deste aparelho (chegou por último). Os outros campos foram mesclados.',
+              }
+            : { tipo: 'campos-diferentes', ...outro, resultado: 'Os dois aparelhos mudaram campos diferentes; as alterações foram mescladas sem perda.' }
+          tx.set(d, { ...final, ...marca })
+        }
+      }
+      tx.set(doc(ref('log'), log.id), limpo(log))
+    })
+
   const enviar = async () => {
     if (!logado || enviando) return
     enviando = true
@@ -105,21 +191,33 @@ export function iniciarNuvem(config: FirebaseOptions, fazendaId: string) {
       while (logado) {
         const item = await local.fila.orderBy('seq').first()
         if (!item) break
-        const d = doc(ref(item.col), item.id)
-        // setDoc/deleteDoc só resolvem quando o servidor confirma.
-        await (item.op === 'put' ? setDoc(d, item.dados!) : deleteDoc(d))
+        await enviarItem(item)
         await local.fila.delete(item.seq!)
         fila = fila.filter((f) => f.seq !== item.seq)
         publicarFila()
       }
     } catch (e) {
-      falha(e)
+      // Sem conexão a transação falha: tenta de novo mais tarde.
+      const code = (e as { code?: string }).code
+      if (code !== 'unavailable' && code !== 'failed-precondition') falha(e)
     } finally {
       enviando = false
     }
   }
+  setInterval(() => void enviar(), 20000)
 
   const enfileirar = async (item: ItemFila) => {
+    const antes = atual(item.col, item.id)
+    item.quando = new Date().toISOString()
+    item.existia = !!antes
+    item.baseAtualizadoEm = antes?.atualizadoEm as string | undefined
+    // Se ainda há alteração pendente deste registro, a base é a última versão da nuvem.
+    const pend = fila.filter((f) => f.col === item.col && f.id === item.id)
+    if (pend.length) {
+      item.existia = pend[0].existia
+      item.baseAtualizadoEm = pend[0].baseAtualizadoEm
+    }
+    item.mudancas = item.op === 'put' ? diferencas(antes, item.dados!) : diferencas(antes, {} as Registro).map((m) => ({ ...m, depois: undefined }))
     const seq = await local.fila.add(item)
     fila.push({ ...item, seq })
     publicarColecao(item.col)
@@ -182,6 +280,7 @@ export function iniciarNuvem(config: FirebaseOptions, fazendaId: string) {
       return
     }
     logado = true
+    usuario = user.email
     gravarUltimo(user.email ?? 'usuario')
     atualizarStatus({ usuario: user.email, precisaLogin: false, carregado: true })
     void enviar()

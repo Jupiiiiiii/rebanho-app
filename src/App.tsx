@@ -3,6 +3,7 @@ import { useStatus } from './data/store'
 import { DetalheAnimal, FormAnimal, ListaAnimais } from './pages/Animais'
 import { ListaCadastro, MenuCadastros } from './pages/Cadastros'
 import { Config, TelaLogin } from './pages/Config'
+import { Depuracao } from './pages/Depuracao'
 import { Agenda, Inicio } from './pages/Inicio'
 import { MenuManejo, PesagemRapida, Vacinacao } from './pages/Manejo'
 
@@ -52,6 +53,7 @@ export default function App() {
             <Route path="/cadastros" element={<MenuCadastros />} />
             <Route path="/cadastros/:col" element={<ListaCadastro />} />
             <Route path="/config" element={<Config />} />
+            <Route path="/depuracao" element={<Depuracao />} />
             <Route path="*" element={<p>Página não encontrada.</p>} />
           </Routes>
         )}

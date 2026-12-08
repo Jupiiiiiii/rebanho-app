@@ -86,6 +86,32 @@ export interface Pesagem extends Base {
   obs?: string
 }
 
+export interface Mudanca {
+  campo: string
+  antes?: unknown
+  depois?: unknown
+}
+
+/** Registro de depuração: uma alteração que chegou à nuvem. */
+export interface Log extends Base {
+  quando: string // quando foi feita no aparelho
+  enviadoEm: string // quando chegou na nuvem
+  aparelhoId: string
+  aparelhoNome: string
+  usuario?: string
+  col: string
+  docId: string
+  op: 'criar' | 'editar' | 'excluir'
+  mudancas: Mudanca[]
+  conflito?: {
+    tipo: 'mesmo-campo' | 'campos-diferentes' | 'excluido-la' | 'editado-la'
+    outroAparelho?: string
+    outroQuando?: string
+    campos?: { campo: string; base?: unknown; nuvem?: unknown; este?: unknown }[]
+    resultado: string
+  }
+}
+
 export interface Colecoes {
   propriedades: Propriedade
   campos: Campo
@@ -96,10 +122,11 @@ export interface Colecoes {
   animais: Animal
   aplicacoes: Aplicacao
   pesagens: Pesagem
+  log: Log
 }
 
 export type NomeColecao = keyof Colecoes
 export const COLECOES: NomeColecao[] = [
   'propriedades', 'campos', 'especies', 'racas', 'categorias',
-  'vacinas', 'animais', 'aplicacoes', 'pesagens',
+  'vacinas', 'animais', 'aplicacoes', 'pesagens', 'log',
 ]

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState, type FormEvent } from 'react'
 import { getBackend, lerColecao, salvar, useStatus } from '../data/store'
 import { COLECOES, type NomeColecao } from '../data/types'
@@ -91,7 +92,10 @@ export function Config() {
                 : st.pendentes ? '⏳ Enviando alterações para a nuvem…'
                 : '✅ Tudo sincronizado com a nuvem.'}
             </p>
-            <button className="sec" onClick={() => getBackend()?.logout?.()}>Sair da conta</button>
+            <div className="acoes" style={{ justifyContent: 'flex-start' }}>
+              <Link to="/depuracao" className="botao">🐞 Depuração</Link>
+              <button className="sec" onClick={() => getBackend()?.logout?.()}>Sair da conta</button>
+            </div>
           </>
         )}
         {st.erro && <p className="erro">Último erro: {st.erro}</p>}
