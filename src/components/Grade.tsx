@@ -157,8 +157,12 @@ export function Grade({ lista }: { lista: Animal[] }) {
               <th className="g-fixa">Nr</th>
               <th className="g-fixa g-brinco">Brinco</th>
               <th>M/A</th>
-              {colunas.map((c) => <th key={c.chave}>{c.rotulo}</th>)}
-              {lancando && <th className="g-nova">{data.split('-').reverse().join('/').slice(0, 5)}</th>}
+              {colunas.map((c) => {
+                const [d, ano] = c.rotulo.includes('/') && c.rotulo.split('/').length === 3
+                  ? [c.rotulo.slice(0, 5), c.rotulo.slice(6)] : [c.rotulo, '']
+                return <th key={c.chave} className="g-cod" title={c.rotulo}>{d}{ano && <small>{ano}</small>}</th>
+              })}
+              {lancando && <th className="g-nova g-cod">{data.split('-').reverse().join('/').slice(0, 5)}<small>{data.slice(2, 4)}</small></th>}
             </tr>
           </thead>
           <tbody>
@@ -170,14 +174,14 @@ export function Grade({ lista }: { lista: Animal[] }) {
                 {colunas.map((c) => {
                   const v = celulas.get(`${a.id}|${c.chave}`) ?? []
                   return (
-                    <td key={c.chave} className={v[0] ? corCodigo(v[0].codigo) : ''}>
+                    <td key={c.chave} className={`g-cod ${v[0] ? corCodigo(v[0].codigo) : ''}`} title={v.map((x) => x.codigo).join(' ')}>
                       {v.map((x, k) => <Fragment key={k}>{k > 0 && ' '}{x.codigo}</Fragment>)}
                     </td>
                   )
                 })}
                 {lancando && (
-                  <td className="g-nova">
-                    <input value={novos[a.id] ?? ''} onChange={(e) => setNovos({ ...novos, [a.id]: e.target.value })} aria-label={`Código ${a.numero}`} autoCapitalize="off" />
+                  <td className="g-nova g-cod">
+                    <input maxLength={6} value={novos[a.id] ?? ''} onChange={(e) => setNovos({ ...novos, [a.id]: e.target.value })} aria-label={`Código ${a.numero}`} autoCapitalize="off" />
                   </td>
                 )}
               </tr>

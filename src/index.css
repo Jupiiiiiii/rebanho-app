@@ -249,3 +249,7 @@ table.grade .g-nova input { width: 4rem; min-height: 0; padding: 0.2rem; font-si
 .busca-inicio .form { display: flex; flex-direction: column; gap: 0.3rem; }
 .busca-inicio input { font-size: 1.1rem; }
 .ficha-inicio { margin-top: 0.8rem; border-top: 1px solid var(--borda); padding-top: 0.6rem; }
+/* Grade: colunas de código com 6 caracteres */
+table.grade .g-cod { width: 6ch; min-width: 6ch; max-width: 6ch; box-sizing: content-box; overflow: hidden; text-overflow: clip; font-family: ui-monospace, Menlo, Consolas, monospace; }
+table.grade th.g-cod small { display: block; font-size: 0.7rem; color: #aaa; font-weight: 400; }
+table.grade .g-nova input { width: 6ch; font-family: ui-monospace, Menlo, Consolas, monospace; box-sizing: content-box; }
