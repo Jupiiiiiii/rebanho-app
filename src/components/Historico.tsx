@@ -56,11 +56,12 @@ function montar(a: Animal, pesList: Pesagem[], apl: Aplicacao[], evs: EventoRepr
       out.push({ data: v.data, icone: '💉', texto: `${vacinas.get(v.vacinaId)?.nome ?? 'Vacina'}${v.dose ? ` · ${v.dose}` : ''}${v.proximaDose ? ` · próxima ${fmtData(v.proximaDose)}` : ''}` })
     for (const e of evs) {
       const filho = e.bezerroId && e.bezerroId !== a.id ? ` · ${rotuloAnimal(animais.get(e.bezerroId))}` : ''
-      const txt = e.tipo === 'Diagnóstico' ? `Diagnóstico: ${e.resultado ?? ''}${e.diasGestacao ? ` (${e.diasGestacao} d)` : ''}`
+      const txt = e.tipo === 'Anotação' ? `Anotação: ${e.codigo ?? e.obs ?? ''}`
+        : e.tipo === 'Diagnóstico' ? `Diagnóstico: ${e.resultado ?? ''}${e.diasGestacao ? ` (${e.diasGestacao} d)` : ''}`
         : e.tipo === 'Parto' && e.bezerroId === a.id ? 'Nasceu'
         : e.tipo === 'Desmame' && e.bezerroId === a.id ? `Desmamado${e.pesoKg ? ` com ${fmtNum(e.pesoKg, 1)} kg` : ''}`
         : `${e.tipo}${e.touro ? ` · touro ${e.touro}` : ''}${filho}${e.natimorto ? ' · natimorto' : ''}`
-      out.push({ data: e.data, icone: { Cobertura: '❤️', IATF: '💉', Diagnóstico: '🩺', Parto: '🍼', Aborto: '💔', Desmame: '🐮' }[e.tipo], texto: txt })
+      out.push({ data: e.data, icone: { Cobertura: '❤️', IATF: '💉', Diagnóstico: '🩺', Parto: '🍼', Aborto: '💔', Desmame: '🐮', Anotação: '📝' }[e.tipo], texto: txt })
     }
     return out.sort((x, y) => y.data.localeCompare(x.data))
   }

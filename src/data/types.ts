@@ -89,7 +89,7 @@ export interface Pesagem extends Base {
   obs?: string
 }
 
-export type TipoEventoRepro = 'Cobertura' | 'IATF' | 'Diagnóstico' | 'Parto' | 'Aborto' | 'Desmame'
+export type TipoEventoRepro = 'Cobertura' | 'IATF' | 'Diagnóstico' | 'Parto' | 'Aborto' | 'Desmame' | 'Anotação'
 
 /** Eventos reprodutivos de uma fêmea (e o desmame do bezerro). */
 export interface EventoRepro extends Base {
@@ -102,6 +102,7 @@ export interface EventoRepro extends Base {
   bezerroId?: string // Parto / Desmame
   pesoKg?: number // Parto: peso ao nascer; Desmame: peso à desmama
   natimorto?: boolean
+  codigo?: string // código escrito na grade (P3, VZ, INS, ok, Cria…)
   obs?: string
 }
 

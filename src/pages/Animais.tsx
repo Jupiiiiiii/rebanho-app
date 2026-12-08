@@ -5,6 +5,7 @@ import { excluir, salvar, useColecao } from '../data/store'
 import type { Animal, Categoria } from '../data/types'
 import { ReproAnimal } from './Reproducao'
 import { UltimoManejo, useHistoricoTodos } from '../components/Historico'
+import { Grade } from '../components/Grade'
 import { ORDEM_FASES, useFases, type InfoFase } from '../data/fase'
 import { fmtData, fmtIdade, fmtNum, gmd, hoje, idadeMeses, normalizar, porId, rotuloAnimal, somarDias } from '../util'
 import { arvore, caminho, comDescendentes, nivel, opcoesLocais } from '../data/locais'
@@ -35,11 +36,11 @@ export function ListaAnimais() {
   const [campoId, setCampoId] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
   const [fase, setFase] = useState('')
-  const [modo, setModo] = useState<'lista' | 'local' | 'idade'>(() => {
-    try { return (localStorage.getItem('rebanho-modo-animais') as 'lista' | 'local' | 'idade') || 'lista' } catch { return 'lista' }
+  const [modo, setModo] = useState<'lista' | 'local' | 'idade' | 'grade'>(() => {
+    try { return (localStorage.getItem('rebanho-modo-animais') as 'lista' | 'local' | 'idade' | 'grade') || 'lista' } catch { return 'lista' }
   })
   const fases = useFases()
-  const trocarModo = (m: 'lista' | 'local' | 'idade') => {
+  const trocarModo = (m: 'lista' | 'local' | 'idade' | 'grade') => {
     setModo(m)
     try { localStorage.setItem('rebanho-modo-animais', m) } catch { /* sem armazenamento */ }
   }
@@ -101,6 +102,7 @@ export function ListaAnimais() {
         <button className={modo === 'lista' ? 'ativa' : ''} onClick={() => trocarModo('lista')}>Lista</button>
         <button className={modo === 'idade' ? 'ativa' : ''} onClick={() => trocarModo('idade')}>Por idade</button>
         <button className={modo === 'local' ? 'ativa' : ''} onClick={() => trocarModo('local')}>Por local · 12 meses</button>
+        <button className={modo === 'grade' ? 'ativa' : ''} onClick={() => trocarModo('grade')}>Grade</button>
       </div>
       <div className="filtros">
         <input
@@ -144,6 +146,8 @@ export function ListaAnimais() {
         <p className="vazio">Nenhum animal encontrado.</p>
       ) : modo === 'local' ? (
         <PorLocal lista={lista} />
+      ) : modo === 'grade' ? (
+        <Grade lista={lista} />
       ) : (
         modo === 'idade' ? (
           <>

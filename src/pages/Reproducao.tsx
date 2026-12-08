@@ -341,7 +341,7 @@ export function RegistrarDesmame() {
 }
 
 const DESC: Record<EventoRepro['tipo'], string> = {
-  Cobertura: '❤️ Monta natural', IATF: '💉 IATF', Diagnóstico: '🩺 Diagnóstico', Parto: '🍼 Parto', Aborto: '💔 Aborto', Desmame: '🐮 Desmame',
+  Cobertura: '❤️ Monta natural', IATF: '💉 IATF', Diagnóstico: '🩺 Diagnóstico', Parto: '🍼 Parto', Aborto: '💔 Aborto', Desmame: '🐮 Desmame', Anotação: '📝 Anotação',
 }
 
 /** Seção da ficha do animal: reprodução (fêmeas) e mãe/filhos. */
