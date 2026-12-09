@@ -107,7 +107,7 @@ function planejar(arq: ArqImportacao): Plano {
     const campo = campos.find((c) => c.id === localId[a.local])
     const dados: Record<string, unknown> = {
       id, tipo: 'Numerado', numero: a.numero, sexo: a.sexo, categoriaId: a.categoria ? catId[a.categoria] : undefined,
-      especieId: bovino, nascimento: a.nascimento ?? (a.categoria && /vaca/i.test(a.categoria) ? NASCIMENTO_PADRAO_VACA : undefined), campoId: localId[a.local], propriedadeId: campo?.propriedadeId,
+      especieId: bovino, nascimento: a.nascimento ?? (a.categoria && /vaca|novilha/i.test(a.categoria) ? nascimentoPeloBrinco(a.numero).data : undefined), campoId: localId[a.local], propriedadeId: campo?.propriedadeId,
       mae: a.mae, status: a.status ?? 'Ativo', obs: a.obs,
     }
     novosAnimais[a.chave] = dados
@@ -165,21 +165,37 @@ function planejar(arq: ArqImportacao): Plano {
   return { titulo: arq.titulo, gravar, novos, jaExistiam, avisos }
 }
 
-export const NASCIMENTO_PADRAO_VACA = '2019-06-30'
+export const NASCIMENTO_RESERVA = '2019-06-30'
 
-/** Vacas (categoria com "vaca") sem data de nascimento. */
-function vacasSemNascimento() {
+/** Regra da fazenda: vaca/novilha nasceu no ano do começo do brinco (2204 → 30/06/2022).
+ *  Brinco curto ou fora do padrão (28, 706…) fica com 30/06/2019. */
+export function nascimentoPeloBrinco(numero?: string): { data: string; peloBrinco: boolean } {
+  const m = (numero ?? '').toUpperCase().match(/^[A-Z]*\s*(\d{2})\d{2,}/)
+  const anoAtual = new Date().getFullYear() % 100
+  if (m) {
+    const yy = Number(m[1])
+    if (yy >= 10 && yy <= anoAtual) return { data: `20${m[1]}-06-30`, peloBrinco: true }
+  }
+  return { data: NASCIMENTO_RESERVA, peloBrinco: false }
+}
+
+/** Vacas e novilhas sem nascimento, ou com o padrão antigo 30/06/2019 que o brinco corrige. */
+function femeasParaPadronizar() {
   const cats = lerColecao('categorias')
-  const vaca = new Set(cats.filter((c) => /vaca/i.test(c.nome)).map((c) => c.id))
-  return lerColecao('animais').filter((a) => a.tipo === 'Numerado' && !a.nascimento && vaca.has(a.categoriaId ?? ''))
+  const alvo = new Set(cats.filter((c) => /vaca|novilha/i.test(c.nome)).map((c) => c.id))
+  return lerColecao('animais')
+    .filter((a) => a.tipo === 'Numerado' && alvo.has(a.categoriaId ?? ''))
+    .map((a) => ({ a, n: nascimentoPeloBrinco(a.numero) }))
+    .filter(({ a, n }) => !a.nascimento || (a.nascimento === NASCIMENTO_RESERVA && n.data !== NASCIMENTO_RESERVA))
 }
 
 export function Importar() {
   const animaisAgora = useColecao('animais')
-  const semNasc = useMemo(() => vacasSemNascimento(), [animaisAgora]) // eslint-disable-line react-hooks/exhaustive-deps
+  const semNasc = useMemo(() => femeasParaPadronizar(), [animaisAgora]) // eslint-disable-line react-hooks/exhaustive-deps
+  const reserva = semNasc.filter((x) => !x.n.peloBrinco).length
   const padronizar = () => {
-    for (const a of semNasc) salvar('animais', { ...a, nascimento: NASCIMENTO_PADRAO_VACA })
-    setFeito(`${semNasc.length} vacas ficaram com nascimento em 30/06/2019.`)
+    for (const { a, n } of semNasc) salvar('animais', { ...a, nascimento: n.data })
+    setFeito(`${semNasc.length} vacas e novilhas com nascimento em 30/06 do ano do brinco${reserva ? ` (${reserva} com brinco curto ficaram em 30/06/2019)` : ''}.`)
   }
   const [plano, setPlano] = useState<Plano>()
   const [erro, setErro] = useState('')
@@ -220,9 +236,10 @@ export function Importar() {
       </div>
       {semNasc.length > 0 && (
         <div className="cartao">
-          <h2>Vacas sem data de nascimento</h2>
-          <p>{semNasc.length} vacas estão sem data de nascimento. O padrão da fazenda é <strong>30/06/2019</strong>.</p>
-          <button onClick={padronizar}>Padronizar {semNasc.length} vacas para 30/06/2019</button>
+          <h2>Vacas e novilhas sem data de nascimento</h2>
+          <p>{semNasc.length} estão sem data de nascimento. Pela regra da fazenda, elas nasceram no <strong>ano do começo do brinco</strong>: 2204 fica 30/06/2022, e 25107 fica 30/06/2025.
+            {reserva > 0 && <> {reserva} têm brinco curto (ex.: 28, 706) e ficam com 30/06/2019.</>}</p>
+          <button onClick={padronizar}>Padronizar {semNasc.length} pelo brinco</button>
         </div>
       )}
       {plano && n && (
