@@ -168,7 +168,7 @@ function planejar(arq: ArqImportacao): Plano {
 export const NASCIMENTO_RESERVA = '2019-06-30'
 
 /** Regra da fazenda: vaca/novilha nasceu no ano do começo do brinco (2204 → 30/06/2022).
- *  Brinco curto ou fora do padrão (28, 706…) fica com 30/06/2019. */
+ *  Brinco curto (28, 706…) é de 2019: fica com 30/06/2019 (confirmado pela Jupi). */
 export function nascimentoPeloBrinco(numero?: string): { data: string; peloBrinco: boolean } {
   const m = (numero ?? '').toUpperCase().match(/^[A-Z]*\s*(\d{2})\d{2,}/)
   const anoAtual = new Date().getFullYear() % 100
@@ -195,7 +195,7 @@ export function Importar() {
   const reserva = semNasc.filter((x) => !x.n.peloBrinco).length
   const padronizar = () => {
     for (const { a, n } of semNasc) salvar('animais', { ...a, nascimento: n.data })
-    setFeito(`${semNasc.length} vacas e novilhas com nascimento em 30/06 do ano do brinco${reserva ? ` (${reserva} com brinco curto ficaram em 30/06/2019)` : ''}.`)
+    setFeito(`${semNasc.length} vacas e novilhas com nascimento em 30/06 do ano do brinco${reserva ? ` (${reserva} de brinco curto, de 2019)` : ''}.`)
   }
   const [plano, setPlano] = useState<Plano>()
   const [erro, setErro] = useState('')
@@ -238,7 +238,7 @@ export function Importar() {
         <div className="cartao">
           <h2>Vacas e novilhas sem data de nascimento</h2>
           <p>{semNasc.length} estão sem data de nascimento. Pela regra da fazenda, elas nasceram no <strong>ano do começo do brinco</strong>: 2204 fica 30/06/2022, e 25107 fica 30/06/2025.
-            {reserva > 0 && <> {reserva} têm brinco curto (ex.: 28, 706) e ficam com 30/06/2019.</>}</p>
+            {reserva > 0 && <> Brinco curto (ex.: 28, 706) é de 2019: {reserva} ficam com 30/06/2019.</>}</p>
           <button onClick={padronizar}>Padronizar {semNasc.length} pelo brinco</button>
         </div>
       )}
